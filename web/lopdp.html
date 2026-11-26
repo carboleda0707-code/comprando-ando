@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Políticas de Privacidad y LOPDP | Fajas Isabella Ecuador</title>
-    
+    <title>Políticas de Privacidad y LOPDP | {{NOMBRE_EMPRESA}}</title>
+
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/img/logo.png">
 
     <!-- Tailwind CSS & FontAwesome -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    
+
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -23,8 +23,8 @@
     <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
             <a href="/" class="flex items-center gap-3">
-                <img src="/img/logo.png" onerror="this.onerror=null; this.src='logo.png';" alt="Fajas Isabella Logo" class="h-10 w-auto object-contain">
-                <span class="font-extrabold text-slate-900 text-base hidden sm:inline">FAJAS ISABELLA</span>
+                <img src="/img/logo.png" onerror="this.onerror=null; this.src='logo.png';" alt="Logo" class="h-10 w-auto object-contain">
+                <span class="font-extrabold text-slate-900 text-base hidden sm:inline">{{NOMBRE_EMPRESA}}</span>
             </a>
             <a href="/" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-xs">
                 <i class="fa-solid fa-arrow-left"></i>
@@ -36,7 +36,7 @@
     <!-- CONTENIDO PRINCIPAL DOCUMENTO LOPDP -->
     <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10 flex-1 w-full">
         <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-8">
-            
+
             <!-- TITULAR PRINCIPAL -->
             <div class="border-b border-slate-200 pb-6">
                 <span class="bg-rose-50 text-rose-600 font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-md border border-rose-100">
@@ -60,11 +60,11 @@
                     Identificación del Responsable del Tratamiento
                 </h2>
                 <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-xs space-y-2 text-slate-700">
-                    <p><b>Razón Comercial:</b> FAJAS ISABELLA (Marca registrada ante el SENADI como <i>"FAJAS Isabella RESALTA TU BELLEZA"</i>).</p>
-                    <p><b>Dominio Oficial:</b> <a href="https://fajasisabellaec.com" class="text-rose-600 underline">https://fajasisabellaec.com</a></p>
-                    <p><b>Domicilio Principal:</b> Guayaquil, Ecuador.</p>
-                    <p><b>Correo de Protección de Datos:</b> <a href="mailto:ventas@fajasisabellaec.com" class="text-rose-600 underline">ventas@fajasisabellaec.com</a></p>
-                    <p><b>Canal de WhatsApp:</b> +593 98 387 0398</p>
+                    <p><b>Razón Comercial:</b> {{NOMBRE_EMPRESA}}</p>
+                    <p><b>Sitio Web Oficial:</b> <a href="{{SITIO_WEB}}" class="text-rose-600 underline">{{SITIO_WEB}}</a></p>
+                    <p><b>Domicilio Principal:</b> {{DIRECCION_EMPRESA}}</p>
+                    <p><b>Correo de Protección de Datos:</b> <a href="mailto:{{CORREO_PRIVACIDAD}}" class="text-rose-600 underline">{{CORREO_PRIVACIDAD}}</a></p>
+                    <p><b>Canal de Contacto / WhatsApp:</b> {{TELEFONO_CONTACTO}}</p>
                 </div>
             </section>
 
@@ -91,7 +91,7 @@
                     Datos Personales Recolectados
                 </h2>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    Para la venta, facturación y despacho de prendas moldeadoras, recopilamos únicamente los datos necesarios:
+                    Para la venta, facturación y despacho de productos, recopilamos únicamente los datos necesarios:
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
@@ -104,11 +104,11 @@
                     </div>
                     <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
                         <span class="font-bold text-slate-900 block mb-1">💳 Pagos y Reservas</span>
-                        <p class="text-slate-600">Comprobantes de depósito/transferencia, historial de pedidos y Plan Acumulativo.</p>
+                        <p class="text-slate-600">Comprobantes de depósito/transferencia, historial de pedidos y abonos registrados.</p>
                     </div>
                     <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
                         <span class="font-bold text-slate-900 block mb-1">🔒 Transacciones Seguras</span>
-                        <p class="text-slate-600">No almacenamos tarjetas. Los pagos en línea se procesan vía Paymentez (PCI-DSS).</p>
+                        <p class="text-slate-600">No almacenamos tarjetas. Los pagos en línea se procesan a través de pasarelas certificadas (PCI-DSS).</p>
                     </div>
                 </div>
             </section>
@@ -120,10 +120,10 @@
                     Finalidades del Tratamiento
                 </h2>
                 <ul class="list-disc pl-6 text-xs text-slate-600 space-y-1.5 leading-relaxed">
-                    <li><b>Procesamiento y Despacho:</b> Generación de la orden, emisión de factura legal y envío mediante empresas de courier en todo Ecuador.</li>
-                    <li><b>Notificaciones del Sistema:</b> Envío de confirmaciones de compra, comprobantes y números de guía por correo electrónico (vía API Brevo) o WhatsApp.</li>
-                    <li><b>Gestión de Abonos:</b> Control del saldo pendiente en prendas bajo el sistema de Plan Acumulativo.</li>
-                    <li><b>Atención al Cliente:</b> Seguimiento a solicitudes de cambios de talla o garantías.</li>
+                    <li><b>Procesamiento y Despacho:</b> Generación de la orden, emisión de comprobante o factura legal y envío mediante empresas de courier.</li>
+                    <li><b>Notificaciones del Sistema:</b> Envío de confirmaciones de compra, comprobantes y números de guía por correo electrónico o mensajería.</li>
+                    <li><b>Gestión de Pagos y Abonos:</b> Control de saldos pendientes y estados de pedidos cuando aplique.</li>
+                    <li><b>Atención al Cliente:</b> Seguimiento a consultas, cambios o garantías.</li>
                 </ul>
             </section>
 
@@ -134,24 +134,24 @@
                     Transferencia de Datos a Terceros Tecnológicos
                 </h2>
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    <b>Fajas Isabella</b> no comercializa ni cede sus datos a terceros. Únicamente se comparten con proveedores indispensables para la operación del comercio electrónico:
+                    <b>{{NOMBRE_EMPRESA}}</b> no comercializa ni cede sus datos a terceros. Únicamente se comparten con proveedores indispensables para la operación del comercio electrónico:
                 </p>
                 <div class="space-y-2 text-xs">
                     <div class="flex items-start gap-2">
                         <i class="fa-solid fa-server text-slate-400 mt-0.5"></i>
-                        <span><b>Railway App:</b> Infraestructura de servidores en la nube y base de datos cifrada PostgreSQL.</span>
+                        <span><b>Infraestructura en la Nube:</b> Servidores de aplicaciones y bases de datos cifradas.</span>
                     </div>
                     <div class="flex items-start gap-2">
                         <i class="fa-solid fa-shield-virus text-slate-400 mt-0.5"></i>
-                        <span><b>Cloudflare:</b> Protección de seguridad WAF y cifrado de comunicación SSL/TLS.</span>
+                        <span><b>Seguridad y CDN:</b> Protección perimetral, almacenamiento de archivos y cifrado SSL/TLS.</span>
                     </div>
                     <div class="flex items-start gap-2">
                         <i class="fa-solid fa-envelope text-slate-400 mt-0.5"></i>
-                        <span><b>Brevo API:</b> Entrega garantizada de notificaciones transaccionales.</span>
+                        <span><b>Servicio de Notificaciones:</b> Entrega de correos transaccionales y avisos de estado.</span>
                     </div>
                     <div class="flex items-start gap-2">
                         <i class="fa-solid fa-truck-fast text-slate-400 mt-0.5"></i>
-                        <span><b>Empresas de Courier:</b> Entrega física de los pedidos en el domicilio del cliente.</span>
+                        <span><b>Empresas de Courier:</b> Entrega física de los pedidos en la dirección indicada por el cliente.</span>
                     </div>
                 </div>
             </section>
@@ -166,7 +166,7 @@
                     Conforme al Capítulo III de la LOPDP, usted tiene derecho a ejercer el <b>Acceso, Rectificación, Eliminación, Oposición y Portabilidad</b> de sus datos personales almacenados en nuestros sistemas.
                 </p>
                 <p class="text-xs text-rose-950/80 leading-relaxed">
-                    Para ejercer cualquiera de sus derechos, envíe una comunicación formal al correo <b>ventas@fajasisabellaec.com</b> adjuntando la copia de su Cédula o RUC. Las solicitudes se responden en un plazo máximo de quince (15) días hábiles.
+                    Para ejercer cualquiera de sus derechos, envíe una comunicación formal al correo <b>{{CORREO_PRIVACIDAD}}</b> adjuntando la copia de su Cédula o RUC. Las solicitudes se responden en un plazo máximo de quince (15) días hábiles.
                 </p>
             </section>
 
@@ -176,7 +176,7 @@
     <!-- PIE DE PÁGINA SIMPLE -->
     <footer class="bg-slate-900 text-slate-400 py-6 text-center text-xs border-t border-slate-800">
         <div class="max-w-4xl mx-auto px-4 space-y-2">
-            <p>© 2026 Fajas Isabella Ecuador. Todos los derechos reservados.</p>
+            <p>© {{ANIO_ACTUAL}} {{NOMBRE_EMPRESA}}. Todos los derechos reservados.</p>
             <p class="text-[11px] text-slate-500">Documentación adaptada a la Ley Orgánica de Protección de Datos Personales (LOPDP).</p>
         </div>
     </footer>

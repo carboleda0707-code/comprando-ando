@@ -1,30 +1,37 @@
 import os
-import requests
 import base64
+import requests
 from config import (
-    BREVO_VENTAS_API_KEY, 
-    BREVO_CLIENTES_API_KEY, 
-    EMAIL_VENTAS_ORIGEN, 
-    EMAIL_DESTINO_VENTAS, 
-    EMAIL_CLIENTES_ORIGEN
+    NOMBRE_EMPRESA,
+    DIRECCION_EMPRESA,
+    BREVO_VENTAS_API_KEY,
+    BREVO_CLIENTES_API_KEY,
+    EMAIL_VENTAS_ORIGEN,
+    EMAIL_DESTINO_VENTAS,
+    EMAIL_CLIENTES_ORIGEN,
 )
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
 
 def enviar_correo_nueva_venta(datos_pedido: dict, comprobante_bytes: bytes = None, comprobante_nombre: str = None):
     """
     CUENTA A (Brevo): Notificación interna al equipo de ventas cuando se registra un pedido web.
     """
-    api_key = BREVO_VENTAS_API_KEY or os.getenv("BREVO_VENTAS_API_KEY")
-    remitente = EMAIL_VENTAS_ORIGEN or "ventasfajasisabellaec@gmail.com"
-    destinatario = EMAIL_DESTINO_VENTAS or "ventasfajasisabellaec@gmail.com"
+    api_key = (BREVO_VENTAS_API_KEY or os.getenv("BREVO_VENTAS_API_KEY", "")).strip()
+    remitente = (EMAIL_VENTAS_ORIGEN or os.getenv("EMAIL_VENTAS_ORIGEN", "")).strip()
+    destinatario = (EMAIL_DESTINO_VENTAS or os.getenv("EMAIL_DESTINO_VENTAS", "")).strip()
 
     if not api_key:
         print("⚠️ Advertencia: BREVO_VENTAS_API_KEY no está configurada.")
         return False
 
+    if not remitente or not destinatario:
+        print("⚠️ Advertencia: EMAIL_VENTAS_ORIGEN o EMAIL_DESTINO_VENTAS no están configurados.")
+        return False
+
     payload = {
-        "sender": {"email": remitente, "name": "Fajas Isabella - E-commerce"},
+        "sender": {"email": remitente, "name": f"{NOMBRE_EMPRESA} - E-commerce"},
         "to": [{"email": destinatario}],
         "subject": f"🔥 Nuevo Pedido Web #{datos_pedido['num_factura']} - {datos_pedido['razon_social']}",
         "htmlContent": f"""
@@ -43,20 +50,20 @@ def enviar_correo_nueva_venta(datos_pedido: dict, comprobante_bytes: bytes = Non
                 <h3 style="color: #e11d48;">Total a Pagar: ${datos_pedido['total']:.2f}</h3>
                 <p>Por favor ingrese al panel administrativo para verificar el comprobante y aprobar el pago.</p>
             </div>
-        """
+        """,
     }
 
     if comprobante_bytes and comprobante_nombre:
-        encoded_file = base64.b64encode(comprobante_bytes).decode('utf-8')
+        encoded_file = base64.b64encode(comprobante_bytes).decode("utf-8")
         payload["attachment"] = [{
             "content": encoded_file,
-            "name": comprobante_nombre
+            "name": comprobante_nombre,
         }]
 
     headers = {
         "accept": "application/json",
         "api-key": api_key,
-        "content-type": "application/json"
+        "content-type": "application/json",
     }
 
     try:
@@ -76,38 +83,44 @@ def enviar_correo_pago_aprobado(correo_cliente: str, nombre_cliente: str, pedido
     """
     CUENTA B (Brevo): Notificación directa al cliente final cuando haces clic en 'Aprobar Pago'.
     """
-    api_key = BREVO_CLIENTES_API_KEY or os.getenv("BREVO_CLIENTES_API_KEY")
-    remitente = EMAIL_CLIENTES_ORIGEN or "logisticafajasisabellaec@gmail.com"
+    api_key = (BREVO_CLIENTES_API_KEY or os.getenv("BREVO_CLIENTES_API_KEY", "")).strip()
+    remitente = (EMAIL_CLIENTES_ORIGEN or os.getenv("EMAIL_CLIENTES_ORIGEN", "")).strip()
 
     if not api_key:
         print("⚠️ Advertencia: BREVO_CLIENTES_API_KEY no está configurada.")
+        return False
+
+    if not remitente:
+        print("⚠️ Advertencia: EMAIL_CLIENTES_ORIGEN no está configurado.")
         return False
 
     if not correo_cliente or "@" not in correo_cliente:
         print("⚠️ El cliente no tiene un correo válido registrado.")
         return False
 
+    ubicacion_bodega = f" en {DIRECCION_EMPRESA}" if DIRECCION_EMPRESA else ""
+
     payload = {
-        "sender": {"email": remitente, "name": "Fajas Isabella"},
+        "sender": {"email": remitente, "name": NOMBRE_EMPRESA},
         "to": [{"email": correo_cliente}],
         "subject": f"¡Pago Aprobado! Tu pedido #{pedido_id} está en camino a empaque",
         "htmlContent": f"""
             <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
                 <h2 style="color: #0d9488; text-align: center;">¡Hola {nombre_cliente}, excelentes noticias!</h2>
                 <p>Hemos verificado y <b>aprobado tu comprobante de pago</b> correspondiente al pedido <b>#{pedido_id}</b>.</p>
-                <p>Tu paquete ya fue asignado a nuestra bodega en Guayaquil para su respectivo proceso de empaque y despacho seguro.</p>
+                <p>Tu paquete ya fue asignado a nuestra bodega{ubicacion_bodega} para su respectivo proceso de empaque y despacho seguro.</p>
                 <br>
-                <p>Te notificaremos cuando el courier recoja tu paquete. ¡Gracias por confiar en Fajas Isabella!</p>
+                <p>Te notificaremos cuando el courier recoja tu paquete. ¡Gracias por confiar en {NOMBRE_EMPRESA}!</p>
                 <hr style="border: 0; border-top: 1px solid #eee; margin-top: 20px;">
-                <p style="font-size: 11px; color: #888; text-align: center;">Mensaje automático enviado desde la plataforma de Fajas Isabella.</p>
+                <p style="font-size: 11px; color: #888; text-align: center;">Mensaje automático enviado desde la plataforma de {NOMBRE_EMPRESA}.</p>
             </div>
-        """
+        """,
     }
 
     headers = {
         "accept": "application/json",
         "api-key": api_key,
-        "content-type": "application/json"
+        "content-type": "application/json",
     }
 
     try:

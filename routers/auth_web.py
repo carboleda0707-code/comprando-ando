@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Form
+from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Form
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr
 from database import get_db, Cliente, Factura, Pago, MovimientoInventario
@@ -10,13 +10,15 @@ import urllib.parse
 from datetime import date, datetime
 import traceback
 import hashlib
-from config import TELEFONO_WHATSAPP
+from config import NOMBRE_EMPRESA, TELEFONO_WHATSAPP
 
 router = APIRouter(prefix="/api/web/auth", tags=["Autenticación Clientes Web"])
 
+
 def generar_hash_sha256(password: str) -> str:
     """Genera el hash SHA-256 estricto para las contraseñas."""
-    return hashlib.sha256(password.encode('utf-8')).hexdigest()
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
 
 class RegistroWebSchema(BaseModel):
     nombre: str
@@ -25,26 +27,28 @@ class RegistroWebSchema(BaseModel):
     telefono: Optional[str] = None
     direccion: Optional[str] = None
 
+
 class LoginWebSchema(BaseModel):
     correo: EmailStr
     password: str
+
 
 class SetPasswordSchema(BaseModel):
     correo: EmailStr
     password: str
     password_confirm: str
 
+
 @router.post("/registro")
 def registrar_cliente_web(data: RegistroWebSchema, db: Session = Depends(get_db)):
     try:
         correo_limpio = data.correo.lower().strip()
         existente = db.query(Cliente).filter(Cliente.correo == correo_limpio).first()
-        
+
         if existente:
             if existente.password:
                 raise HTTPException(status_code=400, detail="Este correo ya se encuentra registrado.")
             else:
-                # Si ya existía por transferencia previa, activamos su cuenta y asignamos la contraseña
                 existente.nombre = data.nombre
                 existente.password = generar_hash_sha256(data.password)
                 existente.telefono = data.telefono or existente.telefono
@@ -63,9 +67,9 @@ def registrar_cliente_web(data: RegistroWebSchema, db: Session = Depends(get_db)
                         "direccion": existente.direccion
                     }
                 }
-        
+
         hashed_password = generar_hash_sha256(data.password)
-        
+
         nuevo_cliente = Cliente(
             ruc_cedula=correo_limpio[:20],
             nombre=data.nombre,
@@ -78,7 +82,7 @@ def registrar_cliente_web(data: RegistroWebSchema, db: Session = Depends(get_db)
         db.add(nuevo_cliente)
         db.commit()
         db.refresh(nuevo_cliente)
-        
+
         return {
             "status": "success",
             "mensaje": "¡Cuenta creada exitosamente!",
@@ -96,27 +100,27 @@ def registrar_cliente_web(data: RegistroWebSchema, db: Session = Depends(get_db)
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error en registro: {str(e)}")
 
+
 @router.post("/login")
 def login_cliente_web(data: LoginWebSchema, db: Session = Depends(get_db)):
     try:
         correo_limpio = data.correo.lower().strip()
         cliente = db.query(Cliente).filter(Cliente.correo == correo_limpio).first()
-        
+
         if not cliente:
             raise HTTPException(status_code=401, detail="Correo no registrado en el sistema.")
-        
-        # Si realizó compra por transferencia y aún no configura su contraseña
+
         if not cliente.password:
             return {
                 "status": "requiere_password",
                 "mensaje": "Detectamos una compra previa por transferencia. Por favor configure su contraseña.",
                 "correo": cliente.correo
             }
-        
+
         password_hash = generar_hash_sha256(data.password)
         if cliente.password != password_hash:
             raise HTTPException(status_code=401, detail="Contraseña incorrecta.")
-        
+
         return {
             "status": "success",
             "mensaje": f"¡Bienvenido de nuevo, {cliente.nombre}!",
@@ -132,6 +136,7 @@ def login_cliente_web(data: LoginWebSchema, db: Session = Depends(get_db)):
         raise he
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error en login: {str(e)}")
+
 
 @router.post("/configurar-password")
 def configurar_password_inicial(data: SetPasswordSchema, db: Session = Depends(get_db)):
@@ -158,6 +163,7 @@ def configurar_password_inicial(data: SetPasswordSchema, db: Session = Depends(g
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al configurar contraseña: {str(e)}")
 
+
 @router.get("/pedidos/{cliente_id}")
 def obtener_historial_pedidos(cliente_id: int, db: Session = Depends(get_db)):
     facturas = db.query(Factura).filter(Factura.cliente_id == cliente_id).all()
@@ -177,6 +183,7 @@ def obtener_historial_pedidos(cliente_id: int, db: Session = Depends(get_db)):
             "numero_control": ctrl_str
         })
     return resultado
+
 
 @router.post("/checkout-whatsapp")
 async def checkout_whatsapp(
@@ -260,11 +267,11 @@ async def checkout_whatsapp(
         db.refresh(nueva_factura)
 
         for item in lista_items:
-            sku_p = item.get("sku") or item.get("codigo") or item.get("name") or "FAJA-WEB"
+            sku_p = item.get("sku") or item.get("codigo") or item.get("name") or "ITEM-WEB"
             cant_p = int(item.get("cantidad", 1))
             prec_p = float(item.get("precio", 0))
             subtotal_p = cant_p * prec_p
-            
+
             nuevo_mov = MovimientoInventario(
                 sku=sku_p,
                 tipo_movimiento="VENTA",
@@ -286,20 +293,20 @@ async def checkout_whatsapp(
         db.add(nuevo_pago)
         db.commit()
 
-        mensaje = f"¡Hola! 👋 Acabo de realizar un pedido en Fajas Isabella:\n\n"
+        mensaje = f"¡Hola! 👋 Acabo de realizar un pedido en {NOMBRE_EMPRESA}:\n\n"
         mensaje += f"📦 *Orden N°:* {numero_orden} (Por Aprobar)\n"
         mensaje += f"👤 *Cliente:* {nombre} ({razon_social})\n"
         mensaje += f"🆔 *RUC/Cédula:* {ruc_cedula}\n"
         mensaje += f"📍 *Envío:* {provincia} - {ciudad}\n"
         mensaje += f"🏠 *Dirección:* {direccion} ({referencia})\n\n"
-        mensaje += f"🛍️ *Detalle de Productos:*\n"
+        mensaje += "🛍️ *Detalle de Productos:*\n"
         for item in lista_items:
             p_nombre = item.get("name") or item.get("nombre") or "Producto"
             mensaje += f"- {p_nombre} (Talla: {item.get('talla')}, Color: {item.get('color')}) x{item.get('cantidad')} - ${item.get('precio')}\n"
-        
+
         mensaje += f"\n💰 *Total Cancelado:* ${total_pedido:.2f}\n"
         if ruta_comprobante:
-            mensaje += f"📎 *Comprobante de pago subido al sistema.*"
+            mensaje += "📎 *Comprobante de pago subido al sistema.*"
 
         encoded_mensaje = urllib.parse.quote(mensaje)
         whatsapp_url = f"https://wa.me/{TELEFONO_WHATSAPP}?text={encoded_mensaje}"

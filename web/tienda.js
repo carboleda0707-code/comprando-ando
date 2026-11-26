@@ -1,7 +1,19 @@
 const API_URL = "/api/web/inventario";
 const API_CATEGORIAS = "/api/web/categorias";
 const API_HOME_CONFIG = "/api/web/home-config";
-const SVG_FALLBACK = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23f1f5f9'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2394a3b8' font-size='10'>Fajas Isabella</text></svg>";
+
+let nombreEmpresaGlobal = "Tienda";
+let r2PublicBaseUrl = (
+    window.R2_PUBLIC_BASE_URL ||
+    document.currentScript?.dataset?.r2PublicUrl ||
+    document.querySelector('script[src*="tienda.js"]')?.dataset?.r2PublicUrl ||
+    ""
+).trim().replace(/\/+$/, "");
+
+function construirSvgFallback(texto = nombreEmpresaGlobal) {
+    const etiqueta = String(texto || "Tienda").replace(/[<>&"]/g, "");
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23f1f5f9'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2394a3b8' font-size='10'>${etiqueta}</text></svg>`;
+}
 
 let productos = [];
 let productosFiltrados = [];
@@ -12,7 +24,7 @@ let colorSeleccionado = "";
 let cantidadSeleccionada = 1;
 let carrito = [];
 let categoriaSeleccionadaActual = "INICIO";
-let whatsappUrlGlobal = "https://wa.me/593983870398";
+let whatsappUrlGlobal = "";
 
 let esPlanAcumulativoActivo = false;
 let currentSlide = 0;
@@ -45,14 +57,14 @@ function siguienteSlide() {
 function irASlide(index) {
     currentSlide = index;
     mostrarSlide(currentSlide);
-    iniciarHeroSlider(); 
+    iniciarHeroSlider();
 }
 
 function mostrarSlide(index) {
     const slides = document.querySelectorAll('.hero-slide');
     const dots = document.querySelectorAll('.hero-dot');
     if (!slides.length) return;
-    
+
     slides.forEach((slide, i) => {
         if (i === index) {
             slide.classList.remove('opacity-0');
@@ -85,11 +97,12 @@ async function cargarSeccionInicio() {
 }
 
 async function cargarConfiguracionHomeDinamica() {
+    const fallbackSvg = construirSvgFallback();
     const slidesDefault = [
-        { tag: "Alta Compresión", titulo: "Moldea tu Figura al Instante", descripcion: "Descubre la nueva línea de fajas reductoras y postoperatorias de máxima comodidad.", btn_texto: "Ver Colección →", imagen: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Calidad Colombiana", titulo: "Recuperación y Cuidado Seguro", descripcion: "Diseños especializados con microcápsulas y costuras invisibles para tu diario vivir.", btn_texto: "Explorar Modelos →", imagen: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Efecto Cintura", titulo: "Definición Reloj de Arena", descripcion: "Cinturillas de látex térmico ideales para moldear postura y reducir medidas.", btn_texto: "Ver Cinturillas →", imagen: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Envíos Seguros", titulo: "Envíos Directos a Todo Ecuador", descripcion: "Garantía de fábrica directa hasta la puerta de tu hogar.", btn_texto: "Comprar Ahora →", imagen: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80" }
+        { tag: "Nueva Colección", titulo: "Calidad y Estilo en Cada Detalle", descripcion: "Descubre nuestra selección destacada con disponibilidad inmediata.", btn_texto: "Ver Colección →", imagen: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80" },
+        { tag: "Línea Especializada", titulo: "Diseño Pensado para Tu Día a Día", descripcion: "Modelos seleccionados con acabados de alta durabilidad y confort.", btn_texto: "Explorar Modelos →", imagen: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80" },
+        { tag: "Destacados", titulo: "Ajuste y Definición Superior", descripcion: "Opciones ideales para complementar tu estilo con comodidad.", btn_texto: "Ver Destacados →", imagen: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80" },
+        { tag: "Envíos Seguros", titulo: "Envíos a Todo el País", descripcion: "Atención directa y seguimiento de tu orden hasta la puerta de tu hogar.", btn_texto: "Comprar Ahora →", imagen: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80" }
     ];
 
     let slidesUsar = slidesDefault;
@@ -129,7 +142,7 @@ async function cargarConfiguracionHomeDinamica() {
         let isActive = idx === 0 ? 'opacity-100' : 'opacity-0';
         slidesHtml += `
             <div class="hero-slide absolute inset-0 ${isActive} transition-opacity duration-700 ease-in-out">
-                <img src="${slide.imagen}" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-full h-full object-cover" alt="${slide.titulo}">
+                <img src="${slide.imagen}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover" alt="${slide.titulo}">
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent flex items-center p-6 sm:p-10">
                     <div class="max-w-lg text-white space-y-2">
                         <span class="bg-rose-600 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${slide.tag}</span>
@@ -214,12 +227,29 @@ async function cargarConfiguracionEmpresa() {
         const res = await fetch("/config/empresa");
         if (res.ok) {
             const data = await res.json();
-            if (data.telefono_whatsapp) whatsappUrlGlobal = `https://wa.me/${data.telefono_whatsapp}`;
+            if (data.nombre) {
+                nombreEmpresaGlobal = data.nombre;
+                document.title = data.nombre;
+                if (document.getElementById("footer-nombre-empresa")) {
+                    document.getElementById("footer-nombre-empresa").innerText = data.nombre;
+                }
+                if (document.getElementById("footer-copyright")) {
+                    document.getElementById("footer-copyright").innerText = `© ${new Date().getFullYear()} ${data.nombre}. Todos los derechos reservados.`;
+                }
+            }
+            if (data.r2_public_url) {
+                r2PublicBaseUrl = String(data.r2_public_url).trim().replace(/\/+$/, "");
+            }
+            if (data.telefono_whatsapp) {
+                const phoneClean = String(data.telefono_whatsapp).replace(/[^0-9]/g, "");
+                if (phoneClean) whatsappUrlGlobal = `https://wa.me/${phoneClean}`;
+            }
             if (data.redes) {
-                if (document.getElementById("footer-instagram")) document.getElementById("footer-instagram").href = data.redes.instagram;
-                if (document.getElementById("footer-facebook")) document.getElementById("footer-facebook").href = data.redes.facebook;
-                if (document.getElementById("footer-tiktok")) document.getElementById("footer-tiktok").href = data.redes.tiktok;
-                if (document.getElementById("footer-whatsapp")) document.getElementById("footer-whatsapp").href = data.redes.whatsapp;
+                if (data.redes.whatsapp) whatsappUrlGlobal = data.redes.whatsapp;
+                if (document.getElementById("footer-instagram") && data.redes.instagram) document.getElementById("footer-instagram").href = data.redes.instagram;
+                if (document.getElementById("footer-facebook") && data.redes.facebook) document.getElementById("footer-facebook").href = data.redes.facebook;
+                if (document.getElementById("footer-tiktok") && data.redes.tiktok) document.getElementById("footer-tiktok").href = data.redes.tiktok;
+                if (document.getElementById("footer-whatsapp") && whatsappUrlGlobal) document.getElementById("footer-whatsapp").href = whatsappUrlGlobal;
             }
             if (document.getElementById("footer-direccion")) document.getElementById("footer-direccion").innerText = data.direccion || "";
             if (document.getElementById("footer-telefono")) document.getElementById("footer-telefono").innerText = data.telefono_whatsapp || "";
@@ -243,26 +273,23 @@ async function cargarInventario() {
 }
 
 function obtenerRutaImagenProducto(imagenUrl) {
-    if (!imagenUrl) return SVG_FALLBACK;
+    const fallbackSvg = construirSvgFallback();
+    if (!imagenUrl) return fallbackSvg;
     let urlLimpia = String(imagenUrl).trim();
-    if (urlLimpia === "" || urlLimpia === "/logo.png" || urlLimpia === "logo.png") return SVG_FALLBACK;
-    
-    // Si ya es una URL completa (Cloudflare R2, S3 o externa), se retorna tal cual
+    if (urlLimpia === "" || urlLimpia === "/logo.png" || urlLimpia === "logo.png") return fallbackSvg;
+
     if (urlLimpia.startsWith("http://") || urlLimpia.startsWith("https://")) {
         return urlLimpia;
     }
 
-    // Si empieza con barra inclinada, se retorna tal cual
     if (urlLimpia.startsWith("/")) {
         return urlLimpia;
     }
-    
-    // Si es una ruta interna de Cloudflare R2 guardada sin dominio (ej: fajas_isabella/home/...)
-    if (urlLimpia.includes("fajas_isabella/") || urlLimpia.includes("categorias/") || urlLimpia.includes("productos/")) {
-        return `https://pub-9b9c53a867b04745a2319686397d4a8c.r2.dev/${urlLimpia}`;
+
+    if (r2PublicBaseUrl && (urlLimpia.includes("/") || urlLimpia.includes("categorias") || urlLimpia.includes("productos"))) {
+        return `${r2PublicBaseUrl}/${urlLimpia.replace(/^\/+/, "")}`;
     }
-    
-    // Respaldo por defecto para archivos locales sueltos
+
     return `/img/${urlLimpia.split('/').pop().trim()}`;
 }
 
@@ -270,11 +297,12 @@ function cargarCategoriasWeb() {
     const contenedor = document.getElementById("categorias-scroll");
     const dropdownContainer = document.getElementById("dropdown-categorias-dinamico");
     if (!contenedor) return;
-    
+    const fallbackSvg = construirSvgFallback();
+
     let htmlScroll = `
         <button onclick="filtrarCategoria('TODAS')" id="btn-cat-INICIO" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
             <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-slate-200 p-0.5 transition-all shadow-xs bg-rose-50 flex items-center justify-center shrink-0">
-                <img src="/img/cat-todas.jpg" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-full h-full object-cover rounded-full" alt="Todas">
+                <img src="/img/cat-todas.jpg" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="Todas">
             </div>
             <span class="text-[9px] font-bold text-slate-700 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">Todas</span>
         </button>
@@ -295,7 +323,7 @@ function cargarCategoriasWeb() {
             htmlScroll += `
                 <button onclick="filtrarCategoria('${nombreCat}')" id="btn-cat-${nombreCat}" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
                     <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-slate-200 p-0.5 transition-all shadow-xs bg-rose-50 flex items-center justify-center shrink-0">
-                        <img src="${imgCat}" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-full h-full object-cover rounded-full" alt="${nombreCat}">
+                        <img src="${imgCat}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="${nombreCat}">
                     </div>
                     <span class="text-[9px] font-bold text-slate-700 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">${nombreCat}</span>
                 </button>
@@ -309,6 +337,7 @@ function cargarCategoriasWeb() {
 }
 
 function generarHTMLTarjetaProducto(p) {
+    const fallbackSvg = construirSvgFallback();
     const variantes = p.variantes || [];
     let preciosTextoHtml = "";
 
@@ -323,11 +352,11 @@ function generarHTMLTarjetaProducto(p) {
         const maxFinal = Math.max(...preciosFinales);
 
         if (tieneDescuento) {
-            preciosTextoHtml = minFinal === maxFinal 
+            preciosTextoHtml = minFinal === maxFinal
                 ? `<div class="flex items-center gap-2"><span class="text-xs text-slate-400 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-rose-600">$${minFinal.toFixed(2)}</span></div>`
                 : `<div class="flex items-center gap-1"><span class="text-[10px] text-slate-400 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-rose-600">$${minFinal.toFixed(2)} - $${maxFinal.toFixed(2)}</span></div>`;
         } else {
-            preciosTextoHtml = minOrig === maxOrig 
+            preciosTextoHtml = minOrig === maxOrig
                 ? `<span class="text-sm font-black text-slate-900">$${minOrig.toFixed(2)}</span>`
                 : `<span class="text-sm font-black text-slate-900">$${minOrig.toFixed(2)} - $${maxOrig.toFixed(2)}</span>`;
         }
@@ -347,7 +376,7 @@ function generarHTMLTarjetaProducto(p) {
         <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col justify-between group">
             <div class="relative bg-slate-50 h-64 w-full flex items-center justify-center p-3 overflow-hidden">
                 ${badgePromo}
-                <img src="${imgSrc}" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-full h-full object-contain group-hover:scale-105 transition-all duration-300" alt="${p.nombre}">
+                <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain group-hover:scale-105 transition-all duration-300" alt="${p.nombre}">
                 <span class="absolute top-2 right-2 bg-slate-900/80 text-white text-[9px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">${variantes.length} Opciones</span>
             </div>
             <div class="p-3.5 flex-1 flex flex-col justify-between">
@@ -361,7 +390,7 @@ function generarHTMLTarjetaProducto(p) {
                         <span class="text-[9px] text-slate-400 block">Precio</span>
                         ${preciosTextoHtml}
                     </div>
-                    <button onclick="abrirModal(${p.id})" class="bg-slate-900 hover:bg-rose-600 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer">Ver Tallas</button>
+                    <button onclick="abrirModal(${p.id})" class="bg-slate-900 hover:bg-rose-600 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer">Ver Opciones</button>
                 </div>
             </div>
         </div>
@@ -383,7 +412,7 @@ function renderizarCatalogo() {
 
 function irAInicio() {
     categoriaSeleccionadaActual = 'INICIO';
-    
+
     const introContainer = document.getElementById('secciones-intro-container');
     if (introContainer) introContainer.style.display = 'block';
 
@@ -403,11 +432,11 @@ function irAInicio() {
 
 function renderizarNovedadesEnHome() {
     let contenedorDestacados = document.getElementById('home-destacados-home');
-    
+
     if (!contenedorDestacados) {
         const seccionesIntro = document.querySelectorAll('#secciones-intro-container > section');
         const seccionPublicidad = seccionesIntro[seccionesIntro.length - 1];
-        
+
         if (seccionPublicidad) {
             contenedorDestacados = document.createElement('section');
             contenedorDestacados.id = 'home-destacados-home';
@@ -462,7 +491,7 @@ function filtrarCategoria(cat) {
     }
 
     if (cat === 'TODAS') {
-        if (tituloCatElem) tituloCatElem.innerText = "Todas las Prendas Disponibles";
+        if (tituloCatElem) tituloCatElem.innerText = "Todos los Productos Disponibles";
         productosFiltrados = [...productos];
     } else {
         if (cat === 'LIQUIDACION') {
@@ -509,7 +538,7 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <span class="text-blue-600 font-bold text-xs uppercase tracking-wider">✨ Recién Llegados</span>
-                            <h3 class="text-lg font-black text-slate-900">Lo Nuevo de Fajas Isabella</h3>
+                            <h3 class="text-lg font-black text-slate-900">Lo Nuevo de ${nombreEmpresaGlobal}</h3>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -525,7 +554,7 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <span class="text-amber-600 font-bold text-xs uppercase tracking-wider">🏷️ Descuentos Especiales</span>
-                            <h3 class="text-lg font-black text-slate-900">Prendas en Oferta</h3>
+                            <h3 class="text-lg font-black text-slate-900">Productos en Oferta</h3>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -565,15 +594,15 @@ function buscarProducto() {
 function abrirModal(productoId) {
     productoSeleccionado = productos.find(p => p.id === productoId);
     if (!productoSeleccionado) return;
+    const fallbackSvg = construirSvgFallback();
 
     const variantes = productoSeleccionado.variantes || [];
     const tallas = [...new Set(variantes.map(v => v.talla))];
 
-    tallaSeleccionada = tallas[0] || "S";
-    
-    // Filtrar colores disponibles solo para la primera talla seleccionada por defecto
+    tallaSeleccionada = tallas[0] || "ÚNICA";
+
     const coloresDisponiblesParaTalla = [...new Set(variantes.filter(v => v.talla === tallaSeleccionada).map(v => v.color))];
-    colorSeleccionado = coloresDisponiblesParaTalla[0] || variantes[0]?.color || "Negro";
+    colorSeleccionado = coloresDisponiblesParaTalla[0] || variantes[0]?.color || "ÚNICO";
     cantidadSeleccionada = 1;
 
     let listaMedia = [];
@@ -608,12 +637,12 @@ function abrirModal(productoId) {
         cartillaHTML = `
             <a href="${cartillaUrl}" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 transition my-1 cursor-pointer">
                 <i class="fa-solid fa-ruler-horizontal text-sm"></i>
-                <span>Guía / Cartilla de Tallas</span>
+                <span>Guía / Medidas</span>
             </a>
         `;
     }
 
-    const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : SVG_FALLBACK;
+    const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : fallbackSvg;
 
     const contenido = `
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -621,13 +650,13 @@ function abrirModal(productoId) {
                 ${thumbsHTML}
             </div>
             <div class="md:col-span-6 relative bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 flex items-center justify-center h-[560px] shadow-inner" id="modal-visor-principal">
-                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-full h-full object-cover transition-all duration-300">
+                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover transition-all duration-300">
             </div>
             <div class="md:col-span-4 space-y-4">
                 <div>
                     <span class="text-[10px] font-bold text-rose-600 tracking-wider uppercase bg-rose-50 px-2.5 py-1 rounded-md">${productoSeleccionado.categoria}</span>
                     <h3 class="text-lg font-extrabold text-slate-900 leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
-                    
+
                     <div class="mt-2 space-y-1">
                         <span id="etiqueta-descuento" class="inline-block bg-rose-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1" style="display: none;"></span>
                         <div class="flex items-center gap-3">
@@ -639,16 +668,14 @@ function abrirModal(productoId) {
                 ${cartillaHTML}
                 <div class="space-y-3 border-t border-slate-100 pt-3">
                     <div>
-                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Talla:</label>
+                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Talla / Opción:</label>
                         <div class="flex gap-2 flex-wrap" id="selector-tallas">
                             ${tallas.map((t, idx) => `<button onclick="seleccionarTalla('${t}')" id="btn-talla-${t}" type="button" class="btn-talla px-3.5 py-1.5 text-xs rounded-xl font-bold border ${idx === 0 ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300'} transition cursor-pointer">${t}</button>`).join('')}
                         </div>
                     </div>
                     <div>
-                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Color:</label>
-                        <div class="flex gap-2 flex-wrap" id="selector-colores">
-                            <!-- Se renderiza dinámicamente según la talla -->
-                        </div>
+                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Color / Variación:</label>
+                        <div class="flex gap-2 flex-wrap" id="selector-colores"></div>
                     </div>
                     <div class="bg-rose-50/60 border border-rose-100 p-3.5 rounded-2xl">
                         <div class="text-xs text-slate-800 space-y-2">
@@ -669,8 +696,7 @@ function abrirModal(productoId) {
 
     document.getElementById("modal-contenido").innerHTML = contenido;
     document.getElementById("modal-producto").classList.remove("hidden");
-    
-    // Actualizar colores y detalles de la primera talla seleccionada
+
     actualizarColoresDisponibles();
 }
 
@@ -707,19 +733,17 @@ function obtenerVarianteActual() {
     const tSel = String(tallaSeleccionada).trim().toUpperCase();
     const cSel = String(colorSeleccionado).trim().toUpperCase();
 
-    return productoSeleccionado.variantes.find(v => String(v.talla).trim().toUpperCase() === tSel && String(v.color).trim().toUpperCase() === cSel) 
-        || productoSeleccionado.variantes.find(v => String(v.talla).trim().toUpperCase() === tSel) 
+    return productoSeleccionado.variantes.find(v => String(v.talla).trim().toUpperCase() === tSel && String(v.color).trim().toUpperCase() === cSel)
+        || productoSeleccionado.variantes.find(v => String(v.talla).trim().toUpperCase() === tSel)
         || productoSeleccionado.variantes[0];
 }
 
 function actualizarColoresDisponibles() {
     if (!productoSeleccionado || !productoSeleccionado.variantes) return;
 
-    // Obtener solo los colores que existen para la talla actual seleccionada
     const variantesDeTalla = productoSeleccionado.variantes.filter(v => v.talla === tallaSeleccionada);
     const coloresDisponibles = [...new Set(variantesDeTalla.map(v => v.color))];
 
-    // Si el color actual ya no está disponible en esta talla, seleccionamos el primero disponible
     if (!coloresDisponibles.includes(colorSeleccionado)) {
         colorSeleccionado = coloresDisponibles[0] || "";
     }
@@ -740,8 +764,8 @@ function actualizarColoresDisponibles() {
         const esSeleccionado = (c === colorSeleccionado || (idx === 0 && !colorSeleccionado));
         if (esSeleccionado && !colorSeleccionado) colorSeleccionado = c;
 
-        const clasesBtn = esSeleccionado 
-            ? "bg-slate-900 text-white border-slate-900 shadow-xs" 
+        const clasesBtn = esSeleccionado
+            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
             : "bg-white text-slate-700 border-slate-300";
 
         return `
@@ -767,24 +791,6 @@ function seleccionarTalla(talla) {
         btn.classList.add("bg-rose-600", "text-white", "border-rose-600");
     }
 
-    // Actualizar los colores disponibles al cambiar de talla
-    actualizarColoresDisponibles();
-}
-
-
-function seleccionarTalla(talla) {
-    tallaSeleccionada = talla;
-    document.querySelectorAll(".btn-talla").forEach(b => {
-        b.classList.remove("bg-rose-600", "text-white", "border-rose-600");
-        b.classList.add("bg-white", "text-slate-700", "border-slate-300");
-    });
-    const btn = document.getElementById(`btn-talla-${talla}`);
-    if (btn) {
-        btn.classList.remove("bg-white", "text-slate-700", "border-slate-300");
-        btn.classList.add("bg-rose-600", "text-white", "border-rose-600");
-    }
-
-    // Actualizar colores disponibles según la nueva talla elegida
     actualizarColoresDisponibles();
 
     const variante = obtenerVarianteActual();
@@ -871,7 +877,7 @@ function agregarAlCarrito(abrirDrawer = false) {
     } else {
         carrito.push({
             nombre: productoSeleccionado.nombre, sku: variante.sku, talla: tallaSeleccionada, color: colorSeleccionado,
-            precio: precioFinalUnitario, imagen_url: productoSeleccionado.imagen_url || SVG_FALLBACK, categoria: productoSeleccionado.categoria, cantidad: cantAgregar
+            precio: precioFinalUnitario, imagen_url: productoSeleccionado.imagen_url || construirSvgFallback(), categoria: productoSeleccionado.categoria, cantidad: cantAgregar
         });
     }
     cerrarModal();
@@ -887,7 +893,7 @@ function calcularTotalCarrito() {
 function togglePlanAcumulativo(activar) {
     esPlanAcumulativoActivo = activar;
     const contenedor = document.getElementById('contenedor-plan-acumulativo');
-    
+
     if (activar && contenedor) {
         contenedor.classList.remove('hidden');
         const totalCarrito = calcularTotalCarrito();
@@ -922,12 +928,11 @@ function getVal(ids, defaultVal = "") {
 }
 
 function validarLopdpAceptado() {
-    // Validar obligatoriamente la LOPDP antes de continuar con el pedido
     const checkLopdp = document.getElementById('check_lopdp');
     if (checkLopdp && !checkLopdp.checked) {
         alert("⚠️ Debes leer y aceptar los Términos y la Ley de Protección de Datos (LOPDP) para continuar con tu compra.");
         checkLopdp.focus();
-        return false; // Retorna false para detener la ejecución correctamente
+        return false;
     }
     return true;
 }
@@ -935,7 +940,7 @@ function validarLopdpAceptado() {
 function limpiarEstadoYFormularioPostCompra() {
     carrito = [];
     actualizarCarritoUI();
-    
+
     const drawer = document.getElementById("drawer-carrito");
     if (drawer) drawer.classList.add('hidden');
 
@@ -970,11 +975,10 @@ function limpiarEstadoYFormularioPostCompra() {
     }, 3500);
 }
 
-// --- CHECKOUT VÍA WHATSAPP ---
 async function procesarPedidoWhatsApp(event) {
     if (event) event.preventDefault();
     if (!validarLopdpAceptado()) return;
-    
+
     if (carrito.length === 0) {
         alert("Tu carrito está vacío.");
         return;
@@ -985,8 +989,8 @@ async function procesarPedidoWhatsApp(event) {
     const correoCliente = getVal(['wapp_correo', 'correo-cliente', 'correo'], '').trim();
     const rucCedula = getVal(['wapp_ruc', 'ruccedula-cliente', 'ruccedula'], '').trim();
     const razonSocial = getVal(['wapp_razon', 'razon-social-cliente', 'razons'], nombreCliente).trim();
-    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], 'Guayas').trim();
-    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], 'Guayaquil').trim();
+    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], '').trim();
+    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], '').trim();
     const direccion = getVal(['wapp_direccion', 'direccion-cliente', 'direccion'], '').trim();
     const referencia = getVal(['wapp_referencia', 'referencia-cliente', 'referencia'], '').trim();
 
@@ -1017,8 +1021,7 @@ async function procesarPedidoWhatsApp(event) {
     formData.append("referencia", referencia);
     formData.append("items", JSON.stringify(carrito));
     formData.append("comprobante", archivoComprobante);
-    
-    // Envío correcto del estado del checkbox LOPDP con el nombre exacto que espera FastAPI
+
     const checkLopdp = document.getElementById('check_lopdp');
     formData.append('accept_lopdp', checkLopdp ? checkLopdp.checked : false);
 
@@ -1036,7 +1039,7 @@ async function procesarPedidoWhatsApp(event) {
             method: 'POST',
             body: formData
         });
-        
+
         const data = await res.json();
         if (res.ok && data.status === 'success' && data.whatsapp_url) {
             if (ventanaWhatsApp) ventanaWhatsApp.location.href = data.whatsapp_url;
@@ -1052,11 +1055,10 @@ async function procesarPedidoWhatsApp(event) {
     }
 }
 
-// --- CHECKOUT VÍA CORREO ---
 async function procesarPedidoCorreo(event) {
     if (event) event.preventDefault();
     if (!validarLopdpAceptado()) return;
-    
+
     if (!carrito || carrito.length === 0) {
         alert("⚠️ Tu carrito está vacío.");
         return;
@@ -1067,8 +1069,8 @@ async function procesarPedidoCorreo(event) {
     const correoCliente = getVal(['wapp_correo', 'correo-cliente', 'correo'], '').trim();
     const rucCedula = getVal(['wapp_ruc', 'ruccedula-cliente', 'ruccedula'], '').trim();
     const razonSocial = getVal(['wapp_razon', 'razon-social-cliente', 'razons'], nombreCliente).trim();
-    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], 'Guayas').trim();
-    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], 'Guayaquil').trim();
+    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], '').trim();
+    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], '').trim();
     const direccion = getVal(['wapp_direccion', 'direccion-cliente', 'direccion'], '').trim();
     const referencia = getVal(['wapp_referencia', 'referencia-cliente', 'referencia'], '').trim();
 
@@ -1097,8 +1099,7 @@ async function procesarPedidoCorreo(event) {
     formData.append("referencia", referencia);
     formData.append("items", JSON.stringify(carrito));
     formData.append("comprobante", archivoComprobante);
-    
-    // Envío correcto del estado dinámico del checkbox LOPDP
+
     const checkLopdp = document.getElementById('check_lopdp');
     formData.append('accept_lopdp', checkLopdp ? checkLopdp.checked : false);
 
@@ -1116,12 +1117,11 @@ async function procesarPedidoCorreo(event) {
             method: 'POST',
             body: formData
         });
-        
+
         const data = await res.json();
         if (res.ok && data.status === 'success') {
             limpiarEstadoYFormularioPostCompra();
         } else {
-            // Conversión segura de detalles de error para evitar [object Object]
             const errorMsg = typeof data.detail === 'object' ? JSON.stringify(data.detail, null, 2) : data.detail;
             alert("❌ Error al procesar el pedido por correo:\n" + (errorMsg || "Intente nuevamente."));
         }
@@ -1130,11 +1130,10 @@ async function procesarPedidoCorreo(event) {
     }
 }
 
-// --- PAGO CON TARJETA VÍA PAYMENTEZ ---
 async function procesarPagoPaymentez(event) {
     if (event) event.preventDefault();
     if (!validarLopdpAceptado()) return;
-    
+
     if (!carrito || carrito.length === 0) {
         alert("⚠️ Tu carrito está vacío.");
         return;
@@ -1145,8 +1144,8 @@ async function procesarPagoPaymentez(event) {
     const correoCliente = getVal(['wapp_correo', 'correo-cliente', 'correo'], '').trim();
     const rucCedula = getVal(['wapp_ruc', 'ruccedula-cliente', 'ruccedula'], '').trim();
     const razonSocial = getVal(['wapp_razon', 'razon-social-cliente', 'razons'], nombreCliente).trim();
-    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], 'Guayas').trim();
-    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], 'Guayaquil').trim();
+    const provincia = getVal(['wapp_provincia', 'provincia-cliente', 'provincia'], '').trim();
+    const ciudad = getVal(['wapp_ciudad', 'ciudad-cliente', 'ciudad'], '').trim();
     const direccion = getVal(['wapp_direccion', 'direccion-cliente', 'direccion'], '').trim();
     const referencia = getVal(['wapp_referencia', 'referencia-cliente', 'referencia'], '').trim();
 
@@ -1180,7 +1179,7 @@ async function procesarPagoPaymentez(event) {
         });
 
         const data = await res.json();
-        
+
         if (res.ok && data.redirect_url) {
             window.location.href = data.redirect_url;
         } else if (res.ok && data.status === 'success' && data.checkout_url && data.checkout_url !== '#') {
@@ -1197,6 +1196,7 @@ async function procesarPagoPaymentez(event) {
 }
 
 function actualizarCarritoUI() {
+    const fallbackSvg = construirSvgFallback();
     const count = carrito.reduce((acc, item) => acc + item.cantidad, 0);
     const total = calcularTotalCarrito();
     if (document.getElementById("cart-count")) document.getElementById("cart-count").innerText = count;
@@ -1214,10 +1214,10 @@ function actualizarCarritoUI() {
     container.innerHTML = carrito.map((item, index) => `
         <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl">
             <div class="flex items-center gap-3">
-                <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${SVG_FALLBACK}'" class="w-12 h-12 object-contain rounded-lg bg-white p-1 border">
+                <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-12 h-12 object-contain rounded-lg bg-white p-1 border">
                 <div>
                     <h4 class="text-xs font-bold text-slate-800 line-clamp-1">${item.nombre}</h4>
-                    <p class="text-[10px] text-slate-500">Talla: <b>${item.talla}</b> | Color: <b>${item.color}</b></p>
+                    <p class="text-[10px] text-slate-500">Opción: <b>${item.talla}</b> | Variación: <b>${item.color}</b></p>
                     <span class="text-xs font-black text-rose-600">$${item.precio.toFixed(2)} x ${item.cantidad}</span>
                 </div>
             </div>
@@ -1243,8 +1243,12 @@ function toggleCarrito() {
 }
 
 function obtenerUsuarioLogueado() {
-    const userStr = localStorage.getItem('usuario_fajas');
+    const userStr = localStorage.getItem('usuario_tienda') || localStorage.getItem('usuario_fajas');
     return userStr ? JSON.parse(userStr) : null;
+}
+
+function guardarUsuarioLogueado(usuarioObj) {
+    localStorage.setItem('usuario_tienda', JSON.stringify(usuarioObj));
 }
 
 function actualizarBotonCuentaNav() {
@@ -1263,10 +1267,6 @@ function abrirModalAuth() {
     const modal = document.getElementById('modal-auth');
     if (modal) modal.classList.remove('hidden');
 }
-
-
-
-
 
 function cerrarModalAuth() {
     const modal = document.getElementById('modal-auth');
@@ -1320,7 +1320,7 @@ async function ejecutarLogin(event) {
         });
         const data = await res.json();
         if (res.ok && data.status === 'success') {
-            localStorage.setItem('usuario_fajas', JSON.stringify(data.cliente));
+            guardarUsuarioLogueado(data.cliente);
             cerrarModalAuth();
             actualizarBotonCuentaNav();
             alert(data.mensaje);
@@ -1349,7 +1349,7 @@ async function ejecutarRegistro(event) {
         });
         const data = await res.json();
         if (res.ok && data.status === 'success') {
-            localStorage.setItem('usuario_fajas', JSON.stringify(data.cliente));
+            guardarUsuarioLogueado(data.cliente);
             cerrarModalAuth();
             actualizarBotonCuentaNav();
             alert(data.mensaje);
@@ -1393,6 +1393,7 @@ function cerrarModalPerfil() {
 }
 
 function cerrarSesion() {
+    localStorage.removeItem('usuario_tienda');
     localStorage.removeItem('usuario_fajas');
     cerrarModalPerfil();
     actualizarBotonCuentaNav();

@@ -1,10 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
-from sqlalchemy.orm import Session
+import os
+import re
 from typing import Optional
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+from config import NOMBRE_EMPRESA
+from database import AbonoPlanAcumulativo, Factura, get_db
 from utils.r2_uploader import subir_archivo_a_nube
-from database import get_db, Factura, AbonoPlanAcumulativo
 
 router_acumulativo = APIRouter(prefix="/api/web/acumulativo", tags=["Plan Acumulativo"])
+
+_slug_empresa = re.sub(r"[^a-z0-9]+", "_", (NOMBRE_EMPRESA or "tienda").lower()).strip("_") or "tienda"
+_carpeta_base_r2 = (os.getenv("R2_FOLDER_PREFIX") or _slug_empresa).strip("/")
 
 
 @router_acumulativo.post("/crear")
@@ -17,17 +23,16 @@ async def crear_pedido_acumulativo(
     db: Session = Depends(get_db)
 ):
     """
-    Registra un pedido bajo la modalidad de Plan Acumulativo, 
+    Registra un pedido bajo la modalidad de Plan Acumulativo,
     calcula el saldo pendiente y guarda el comprobante inicial en Cloudflare R2 si existe.
     """
     saldo_inicial = total - abono_inicial
     if saldo_inicial < 0:
         raise HTTPException(
-            status_code=400, 
+            status_code=400,
             detail="El abono inicial no puede ser mayor al total del pedido."
         )
-    
-    # 1. Crear la factura marcada como plan acumulativo
+
     nueva_factura = Factura(
         tipo_factura="VENTA_WEB_ACUMULATIVO",
         numero_factura=numero_factura,
@@ -43,15 +48,15 @@ async def crear_pedido_acumulativo(
     db.commit()
     db.refresh(nueva_factura)
 
-    # 2. Subir comprobante a Cloudflare R2 si fue adjuntado
     comprobante_url = None
     if comprobante and comprobante.filename:
         try:
-            comprobante_url = await subir_archivo_a_nube(comprobante, folder="fajas_isabella/abonos_acumulativos")
+            comprobante_url = await subir_archivo_a_nube(
+                comprobante, folder=f"{_carpeta_base_r2}/abonos_acumulativos"
+            )
         except Exception as e:
             print(f"Error al subir comprobante a Cloudflare R2: {e}")
 
-    # 3. Registrar el primer abono si es mayor a 0
     if abono_inicial > 0:
         nuevo_abono = AbonoPlanAcumulativo(
             factura_id=nueva_factura.id,
@@ -84,30 +89,30 @@ async def registrar_nuevo_abono(
     sube el comprobante a Cloudflare R2 y descuenta automáticamente del saldo pendiente.
     """
     factura = db.query(Factura).filter(
-        Factura.id == factura_id, 
+        Factura.id == factura_id,
         Factura.es_plan_acumulativo == True
     ).first()
 
     if not factura:
         raise HTTPException(status_code=404, detail="Pedido acumulativo no encontrado.")
 
-    saldo_actual = float(getattr(factura, 'saldo_pendiente', factura.total_factura) or 0.0)
+    saldo_actual = float(getattr(factura, "saldo_pendiente", factura.total_factura) or 0.0)
 
     if monto > saldo_actual:
         raise HTTPException(
-            status_code=400, 
+            status_code=400,
             detail=f"El monto del abono (${monto:.2f}) supera el saldo pendiente (${saldo_actual:.2f})."
         )
 
-    # Subir comprobante a Cloudflare R2
     comprobante_url = None
     if comprobante and comprobante.filename:
         try:
-            comprobante_url = await subir_archivo_a_nube(comprobante, folder="fajas_isabella/abonos_acumulativos")
+            comprobante_url = await subir_archivo_a_nube(
+                comprobante, folder=f"{_carpeta_base_r2}/abonos_acumulativos"
+            )
         except Exception as e:
             print(f"Error al subir comprobante a R2: {e}")
 
-    # Registrar el abono en la base de datos
     abono = AbonoPlanAcumulativo(
         factura_id=factura.id,
         monto=monto,
@@ -117,7 +122,6 @@ async def registrar_nuevo_abono(
     )
     db.add(abono)
 
-    # Actualizar saldo pendiente y estado de la orden de forma segura
     nuevo_saldo = saldo_actual - monto
     if nuevo_saldo <= 0:
         nuevo_saldo = 0.0
@@ -140,14 +144,14 @@ async def registrar_nuevo_abono(
 @router_acumulativo.get("/reporte/cartera")
 async def obtener_cartera_acumulativa(db: Session = Depends(get_db)):
     """
-    Retorna el resumen financiero y la lista detallada de todas las órdenes 
+    Retorna el resumen financiero y la lista detallada de todas las órdenes
     con plan acumulativo para el control diario de cobranza de forma blindada.
     """
     try:
         facturas_acumulativas = db.query(Factura).filter(
             (Factura.es_plan_acumulativo == True) | (Factura.saldo_pendiente > 0)
         ).all()
-        
+
         detalles = []
         total_cartera = 0.0
         total_recaudado = 0.0
@@ -155,12 +159,12 @@ async def obtener_cartera_acumulativa(db: Session = Depends(get_db)):
 
         for f in facturas_acumulativas:
             total_factura = float(f.total_factura or 0.0)
-            
+
             recaudado = 0.0
-            if hasattr(f, 'abonos_acumulativos') and f.abonos_acumulativos:
+            if hasattr(f, "abonos_acumulativos") and f.abonos_acumulativos:
                 recaudado = sum(float(a.monto or 0.0) for a in f.abonos_acumulativos)
-            
-            pendiente = float(getattr(f, 'saldo_pendiente', total_factura - recaudado) or 0.0)
+
+            pendiente = float(getattr(f, "saldo_pendiente", total_factura - recaudado) or 0.0)
             if pendiente < 0:
                 pendiente = 0.0
 
@@ -170,8 +174,8 @@ async def obtener_cartera_acumulativa(db: Session = Depends(get_db)):
 
             cliente_nombre = f.entidad_nombre or "Cliente General"
             cliente_telefono = "N/D"
-            
-            if hasattr(f, 'cliente') and f.cliente:
+
+            if hasattr(f, "cliente") and f.cliente:
                 if f.cliente.nombre:
                     cliente_nombre = f.cliente.nombre
                 if f.cliente.telefono:
@@ -188,8 +192,8 @@ async def obtener_cartera_acumulativa(db: Session = Depends(get_db)):
                 "total_orden": round(total_factura, 2),
                 "total_abonado": round(recaudado, 2),
                 "saldo_pendiente": round(pendiente, 2),
-                "estado": getattr(f, 'estado_acumulativo', 'EN_PROCESO') or 'EN_PROCESO',
-                "cantidad_abonos": len(f.abonos_acumulativos) if hasattr(f, 'abonos_acumulativos') and f.abonos_acumulativos else 0
+                "estado": getattr(f, "estado_acumulativo", "EN_PROCESO") or "EN_PROCESO",
+                "cantidad_abonos": len(f.abonos_acumulativos) if hasattr(f, "abonos_acumulativos") and f.abonos_acumulativos else 0
             })
 
         return {

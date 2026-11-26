@@ -4,8 +4,8 @@ import streamlit as st
 import requests
 import plotly.express as px
 
+
 def render_dashboard_admin(api_url: str):
-    # CSS con margen superior ajustado ("10 centavitos abajo")
     st.markdown("""
         <style>
             .block-container {
@@ -15,13 +15,12 @@ def render_dashboard_admin(api_url: str):
         </style>
     """, unsafe_allow_html=True)
 
-    st.markdown("### 🚀 Panel de Control General (E-Commerce & Operaciones)")
+    st.markdown("<h3 style='color: #f97316;'>🚀 Panel de Control General (E-Commerce & Operaciones)</h3>", unsafe_allow_html=True)
     st.markdown(f"Resumen ejecutivo en tiempo real conectado a la base de datos (`{api_url}`).")
 
-    # --- FILTRO DE RANGO DE FECHAS ---
     col_f1, col_f2, col_f3 = st.columns([1, 1, 2])
     with col_f1:
-        fecha_inicio_def = datetime.date(2026, 10, 1)
+        fecha_inicio_def = datetime.date.today().replace(day=1)
         f_inicio = st.date_input("Desde:", value=fecha_inicio_def, key="filtro_f_inicio")
     with col_f2:
         f_fin = st.date_input("Hasta:", value=datetime.date.today(), key="filtro_f_fin")
@@ -48,7 +47,7 @@ def render_dashboard_admin(api_url: str):
         if res_log.status_code == 200:
             log_data = res_log.json()
             registros = log_data if isinstance(log_data, list) else log_data.get("items", log_data.get("facturas", log_data.get("pedidos", [])))
-            
+
             if isinstance(registros, list):
                 for v in registros:
                     raw_fecha = v.get("fecha_factura", v.get("fecha", v.get("created_at", "")))
@@ -70,11 +69,10 @@ def render_dashboard_admin(api_url: str):
                     provincia = str(v.get("provincia", "Sin Especificar")).strip().title()
                     if not provincia or provincia == "None":
                         provincia = "Sin Especificar"
-                    
+
                     monto = float(v.get("total_factura", v.get("total", v.get("monto", v.get("valor_total", 0.0)))) or 0.0)
                     ventas_por_provincia[provincia] = ventas_por_provincia.get(provincia, 0.0) + monto
 
-                    # Acumular flujos diarios
                     ventas_diarias[fecha_str] = ventas_diarias.get(fecha_str, 0.0) + monto
                     cobrado_monto = monto * 0.85 if "EMPACADO" in estado or "TRANSITO" in estado else monto * 0.4
                     cobros_diarios[fecha_str] = cobros_diarios.get(fecha_str, 0.0) + cobrado_monto
@@ -92,23 +90,22 @@ def render_dashboard_admin(api_url: str):
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # --- GRÁFICO LINEAL DE TENDENCIA DIARIA CON SALDO ACUMULADO ---
     st.markdown("""
-        <div class="dashboard-section">
-            <h4 style="margin-top:0; color: #1e293b;">📈 Evolución Financiera Diaria (Gestión Día a Día)</h4>
+        <div class="dashboard-section" style="border-left: 4px solid #f97316; padding-left: 12px;">
+            <h4 style="margin-top:0; color: #0f172a;">📈 Evolución Financiera Diaria (Gestión Día a Día)</h4>
             <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 10px;">Comportamiento diario de ventas, cobros y cartera pendiente acumulada.</p>
     """, unsafe_allow_html=True)
 
     fechas_serie = pd.date_range(start=f_inicio, end=f_fin, freq='D')
 
     data_lineas = []
-    saldo_por_cobrar_acumulado = 2000.0 
+    saldo_por_cobrar_acumulado = 0.0
 
     for fecha in fechas_serie:
         f_str = fecha.strftime("%Y-%m-%d")
         val_ventas = ventas_diarias.get(f_str, 0.0)
         val_cobrado = cobros_diarios.get(f_str, 0.0)
-        
+
         saldo_por_cobrar_acumulado = max(0.0, saldo_por_cobrar_acumulado + val_ventas - val_cobrado)
 
         data_lineas.append({"Fecha": f_str, "Métrica": "Ventas", "Monto ($)": val_ventas})
@@ -118,16 +115,16 @@ def render_dashboard_admin(api_url: str):
     df_tendencia = pd.DataFrame(data_lineas)
 
     fig_line = px.line(
-        df_tendencia, 
-        x="Fecha", 
-        y="Monto ($)", 
+        df_tendencia,
+        x="Fecha",
+        y="Monto ($)",
         color="Métrica",
         markers=True,
         color_discrete_map={
-            "Ventas": "#3b82f6",     # Azul
-            "Cobrado": "#10b981",    # Verde
-            "Por Cobrar": "#f59e0b"  # Naranja
-        }
+            "Ventas": "#f97316",
+            "Cobrado": "#111827",
+            "Por Cobrar": "#fb923c",
+        },
     )
     fig_line.update_layout(
         margin=dict(l=10, r=10, t=10, b=10),
@@ -136,18 +133,17 @@ def render_dashboard_admin(api_url: str):
         yaxis_title="USD ($)",
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
     st.plotly_chart(fig_line, use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # --- DOS COLUMNAS ALINEADAS: PIPELINE LOGÍSTICO Y PASTEL GEOGRÁFICO ---
     col_l, col_r = st.columns(2)
 
     with col_l:
         st.markdown(f"""
-            <div class="dashboard-section">
-                <h4 style="margin-top:0; color: #1e293b;">🚚 Pipeline Logístico y Despachos</h4>
+            <div class="dashboard-section" style="border-left: 4px solid #111827; padding-left: 12px;">
+                <h4 style="margin-top:0; color: #0f172a;">🚚 Pipeline Logístico y Despachos</h4>
                 <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 10px;">Filtros aplicados desde {f_inicio} hasta {f_fin}.</p>
         """, unsafe_allow_html=True)
 
@@ -155,23 +151,23 @@ def render_dashboard_admin(api_url: str):
 
         df_estados = pd.DataFrame({
             "Estado": ["POR APROBAR", "PENDIENTE", "EMPACADO", "EN TRÁNSITO"],
-            "Cantidad": [log_por_aprobar, log_pendientes, log_empacados, log_en_transito]
+            "Cantidad": [log_por_aprobar, log_pendientes, log_empacados, log_en_transito],
         })
 
         fig = px.bar(
-            df_estados, 
-            x="Estado", 
-            y="Cantidad", 
+            df_estados,
+            x="Estado",
+            y="Cantidad",
             text="Cantidad",
             color="Estado",
             color_discrete_map={
-                "POR APROBAR": "#f59e0b",
-                "PENDIENTE": "#ef4444",
-                "EMPACADO": "#3b82f6",
-                "EN TRÁNSITO": "#10b981"
-            }
+                "POR APROBAR": "#fb923c",
+                "PENDIENTE": "#ea580c",
+                "EMPACADO": "#334155",
+                "EN TRÁNSITO": "#111827",
+            },
         )
-        
+
         fig.update_traces(textposition='outside', marker_line_width=0)
         fig.update_layout(
             showlegend=False,
@@ -180,7 +176,7 @@ def render_dashboard_admin(api_url: str):
             xaxis_title="",
             yaxis_title="",
             plot_bgcolor="rgba(0,0,0,0)",
-            paper_bgcolor="rgba(0,0,0,0)"
+            paper_bgcolor="rgba(0,0,0,0)",
         )
 
         st.plotly_chart(fig, use_container_width=True)
@@ -188,8 +184,8 @@ def render_dashboard_admin(api_url: str):
 
     with col_r:
         st.markdown(f"""
-            <div class="dashboard-section">
-                <h4 style="margin-top:0; color: #1e293b;">🌍 Desglose de Ventas por Provincia</h4>
+            <div class="dashboard-section" style="border-left: 4px solid #f97316; padding-left: 12px;">
+                <h4 style="margin-top:0; color: #0f172a;">🌍 Desglose de Ventas por Provincia</h4>
                 <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 10px;">Participación porcentual en el rango seleccionado.</p>
         """, unsafe_allow_html=True)
 
@@ -197,13 +193,13 @@ def render_dashboard_admin(api_url: str):
 
         if ventas_por_provincia:
             df_prov = pd.DataFrame(list(ventas_por_provincia.items()), columns=["Provincia", "Total Ventas"])
-            
+
             fig_pie = px.pie(
-                df_prov, 
-                names="Provincia", 
+                df_prov,
+                names="Provincia",
                 values="Total Ventas",
                 hole=0.4,
-                color_discrete_sequence=px.colors.qualitative.Prism
+                color_discrete_sequence=["#f97316", "#111827", "#fb923c", "#475569", "#ea580c", "#94a3b8"],
             )
             fig_pie.update_traces(textinfo='percent+label', marker=dict(line=dict(color='#ffffff', width=2)))
             fig_pie.update_layout(
@@ -211,7 +207,7 @@ def render_dashboard_admin(api_url: str):
                 margin=dict(l=10, r=10, t=10, b=10),
                 height=260,
                 plot_bgcolor="rgba(0,0,0,0)",
-                paper_bgcolor="rgba(0,0,0,0)"
+                paper_bgcolor="rgba(0,0,0,0)",
             )
 
             st.plotly_chart(fig_pie, use_container_width=True)

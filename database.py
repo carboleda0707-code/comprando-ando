@@ -1,29 +1,74 @@
 import os
+import re
 from datetime import datetime, date
-from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime, Date, Boolean, Text, Numeric, text
+from dotenv import load_dotenv
+from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime, Date, Boolean, Text, text
+from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 from sqlalchemy.dialects.postgresql import JSONB
 
-# Detección automática de entorno:
-is_railway = os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_PROJECT_ID") or os.getenv("PORT")
+os.environ.setdefault("PGCLIENTENCODING", "UTF8")
+load_dotenv()
 
-if is_railway:
-    DATABASE_URL = os.getenv("DATABASE_URL")
-else:
-    DATABASE_URL = "postgresql+psycopg2://postgres:Litos0707@localhost:5432/fajas_isabella_db"
+is_railway = bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_PROJECT_ID") or os.getenv("PORT"))
+default_local_db = os.getenv("LOCAL_DATABASE_URL", "postgresql+psycopg2://postgres:postgres@localhost:5432/app_db")
+
+DATABASE_URL = os.getenv("DATABASE_URL") if is_railway else (os.getenv("DATABASE_URL") or default_local_db)
 
 if not DATABASE_URL:
-    DATABASE_URL = "postgresql+psycopg2://postgres:Litos0707@localhost:5432/fajas_isabella_db"
+    DATABASE_URL = default_local_db
 
-if DATABASE_URL:
-    if DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
-    elif DATABASE_URL.startswith("postgresql://") and "psycopg2" not in DATABASE_URL:
-        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://") and "psycopg2" not in DATABASE_URL:
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-engine = create_engine(DATABASE_URL)
+
+def _decodificar_error_bd(err: Exception) -> str:
+    if isinstance(err, UnicodeDecodeError) and isinstance(err.object, (bytes, bytearray)):
+        return err.object.decode("latin-1", errors="replace").strip()
+    orig = getattr(err, "orig", None)
+    if isinstance(orig, UnicodeDecodeError) and isinstance(orig.object, (bytes, bytearray)):
+        return orig.object.decode("latin-1", errors="replace").strip()
+    return str(err).strip()
+
+
+def asegurar_base_de_datos(db_url: str) -> None:
+    """Crea la base de datos de destino si no existe, conectándose previamente a 'postgres'."""
+    url_obj = make_url(db_url)
+    nombre_db = (url_obj.database or "").strip()
+    if not nombre_db or nombre_db == "postgres":
+        return
+    if not re.fullmatch(r"[A-Za-z0-9_]+", nombre_db):
+        raise ValueError(f"Nombre de base de datos no válido: {nombre_db}")
+
+    admin_url = url_obj.set(database="postgres")
+    admin_engine = create_engine(
+        admin_url,
+        isolation_level="AUTOCOMMIT",
+        pool_pre_ping=True,
+        connect_args={"client_encoding": "utf8"},
+    )
+    try:
+        with admin_engine.connect() as conn:
+            existe = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :nombre"),
+                {"nombre": nombre_db},
+            ).scalar()
+            if not existe:
+                conn.execute(text(f'CREATE DATABASE "{nombre_db}" ENCODING \'UTF8\''))
+    finally:
+        admin_engine.dispose()
+
+
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    connect_args={"client_encoding": "utf8"},
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
 
 class Cliente(Base):
     __tablename__ = "clientes"
@@ -36,10 +81,11 @@ class Cliente(Base):
     correo = Column(String, unique=True, index=True, nullable=True)
     password = Column(String(255), nullable=True)
     cliente_web = Column(Boolean, default=False)
-    tipo_precio = Column(String(50), default='REGULAR')
+    tipo_precio = Column(String(50), default="REGULAR")
     descuento_porcentaje = Column(Float, default=0.0)
 
     facturas = relationship("Factura", back_populates="cliente")
+
 
 class Proveedor(Base):
     __tablename__ = "proveedores"
@@ -52,6 +98,7 @@ class Proveedor(Base):
     ciudad = Column(String, nullable=True)
     correo = Column(String, nullable=True)
 
+
 class Producto(Base):
     __tablename__ = "productos"
     id = Column(Integer, primary_key=True, index=True)
@@ -59,7 +106,7 @@ class Producto(Base):
     modelo = Column(String, nullable=True)
     categoria = Column(String, index=True)
     imagen_url = Column(String, nullable=True)
-    
+
     # --- CAMPOS MULTIMEDIA (4 Imágenes, Video y Cartilla) ---
     imagen_1 = Column(String, nullable=True)
     imagen_2 = Column(String, nullable=True)
@@ -72,16 +119,17 @@ class Producto(Base):
     es_nuevo = Column(Boolean, default=False)
     en_oferta = Column(Boolean, default=False)
     descuento_oferta = Column(Float, default=0.0)
-    tipo_descuento = Column(String(20), default='GENERAL')
-    
+    tipo_descuento = Column(String(20), default="GENERAL")
+
     variantes = relationship("VarianteProducto", back_populates="producto", cascade="all, delete-orphan")
+
 
 class VarianteProducto(Base):
     __tablename__ = "variantes_producto"
     id = Column(Integer, primary_key=True, index=True)
     sku = Column(String, unique=True, index=True, nullable=False)
     producto_id = Column(Integer, ForeignKey("productos.id"))
-    talla = Column(String, nullable=False) 
+    talla = Column(String, nullable=False)
     color = Column(String, nullable=False)
     stock_actual = Column(Integer, default=0)
     precio = Column(Float, nullable=False)
@@ -91,8 +139,9 @@ class VarianteProducto(Base):
     stock_maximo = Column(Integer, default=20)
     fecha_creacion = Column(DateTime, default=datetime.now)
     fecha_ultima_venta = Column(DateTime, nullable=True)
-    
+
     producto = relationship("Producto", back_populates="variantes")
+
 
 class Factura(Base):
     __tablename__ = "facturas"
@@ -104,7 +153,7 @@ class Factura(Base):
     entidad_ruc = Column(String, nullable=False)
     entidad_nombre = Column(String, nullable=False)
     total_factura = Column(Float, nullable=False, default=0.0)
-    
+
     cliente_id = Column(Integer, ForeignKey("clientes.id"), nullable=True)
     provincia = Column(String(100), nullable=True)
     ciudad = Column(String(100), nullable=True)
@@ -114,18 +163,18 @@ class Factura(Base):
     repartidor = Column(String(100), nullable=True)
     numero_guia = Column(String(100), nullable=True)
     numero_control = Column(String(100), nullable=True)
-    estado_despacho = Column(String(30), default='PENDIENTE')
+    estado_despacho = Column(String(30), default="PENDIENTE")
 
-    # --- NUEVO CAMPO PARA EL COMPROBANTE DE PAGO ---
     url_pagofactura = Column(Text, nullable=True)
 
     es_plan_acumulativo = Column(Boolean, default=False)
     saldo_pendiente = Column(Float, default=0.0)
-    estado_acumulativo = Column(String(30), default='PENDIENTE')
+    estado_acumulativo = Column(String(30), default="PENDIENTE")
 
     cliente = relationship("Cliente", back_populates="facturas")
     pagos = relationship("Pago", back_populates="factura", cascade="all, delete-orphan")
     abonos_acumulativos = relationship("AbonoPlanAcumulativo", back_populates="factura", cascade="all, delete-orphan")
+
 
 class Pago(Base):
     __tablename__ = "pagos"
@@ -135,8 +184,9 @@ class Pago(Base):
     codigo_transferencia = Column(String, nullable=True)
     monto = Column(Float, nullable=False)
     fecha_pago = Column(DateTime, default=datetime.now)
-    
+
     factura = relationship("Factura", back_populates="pagos")
+
 
 class AbonoPlanAcumulativo(Base):
     __tablename__ = "abonos_plan_acumulativo"
@@ -150,22 +200,25 @@ class AbonoPlanAcumulativo(Base):
 
     factura = relationship("Factura", back_populates="abonos_acumulativos")
 
+
 class Categoria(Base):
     __tablename__ = "categorias"
     id = Column(Integer, primary_key=True, index=True)
     nombre = Column(String, unique=True, index=True)
     imagen_url = Column(String)
 
+
 class MovimientoInventario(Base):
     __tablename__ = "movimientos_inventario"
     id = Column(Integer, primary_key=True, index=True)
     sku = Column(String, nullable=False)
-    tipo_movimiento = Column(String, nullable=False) 
+    tipo_movimiento = Column(String, nullable=False)
     cantidad = Column(Integer, nullable=False)
-    referencia_factura = Column(String) 
+    referencia_factura = Column(String)
     valor_neto = Column(Float, nullable=True)
-    entidad_asociada = Column(String) 
+    entidad_asociada = Column(String)
     fecha_hora = Column(DateTime, default=datetime.now)
+
 
 class Usuario(Base):
     __tablename__ = "usuarios"
@@ -178,12 +231,14 @@ class Usuario(Base):
     fecha_creacion = Column(DateTime, default=datetime.now)
     fecha_actualizacion = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
+
 class ConfiguracionWeb(Base):
     __tablename__ = "configuracion_web"
     id = Column(Integer, primary_key=True, index=True)
     seccion = Column(String(50), unique=True, index=True, nullable=False)
     contenido = Column(JSONB, nullable=False)
     actualizado_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
 
 def get_db():
     db = SessionLocal()
@@ -192,7 +247,6 @@ def get_db():
     finally:
         db.close()
 
-Base.metadata.create_all(bind=engine)
 
 def asegurar_columnas_logistica():
     with engine.begin() as conn:
@@ -204,15 +258,15 @@ def asegurar_columnas_logistica():
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS cartilla_url TEXT;"))
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS tipo_descuento VARCHAR(20) DEFAULT 'GENERAL';"))
         conn.execute(text("ALTER TABLE variantes_producto ADD COLUMN IF NOT EXISTS descuento_porcentaje FLOAT DEFAULT 0.0;"))
-        
-        # Migración para la nueva columna en facturas
         conn.execute(text("ALTER TABLE facturas ADD COLUMN IF NOT EXISTS url_pagofactura TEXT;"))
-        
         conn.execute(text("ALTER TABLE facturas ADD COLUMN IF NOT EXISTS es_plan_acumulativo BOOLEAN DEFAULT FALSE;"))
         conn.execute(text("ALTER TABLE facturas ADD COLUMN IF NOT EXISTS saldo_pendiente FLOAT DEFAULT 0.0;"))
         conn.execute(text("ALTER TABLE facturas ADD COLUMN IF NOT EXISTS estado_acumulativo VARCHAR(30) DEFAULT 'PENDIENTE';"))
 
+
 try:
+    asegurar_base_de_datos(DATABASE_URL)
+    Base.metadata.create_all(bind=engine)
     asegurar_columnas_logistica()
 except Exception as e:
-    print(f"Nota sobre migración automática en caliente: {e}")
+    print(f"Nota sobre inicialización de base de datos: {_decodificar_error_bd(e)}")

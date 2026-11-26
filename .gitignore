@@ -1,12 +1,21 @@
-# Entorno virtual y caché
-venv/
-__pycache__/
-.env
+git init
+git branch -M main
+git remote add origin https://github.com/carboleda0707-code/comprando-ando.git
+git add .
+git commit -m "Initial commit Comprando Ando"
+git push -u origin main
+```[cite: 13]
 
-# Configuración privada de la empresa y base de datos local
-config.ini
-*.db
+### 2. Verificar `.gitignore` antes del `push`
+Asegúrate de que `.env` esté ignorado para que no subas tus claves de R2 ni contraseñas al repositorio público `comprando-ando`[cite: 9, 13]:
+* `.env`
+* `__pycache__/`
+* `*.pyc`
+* `.venv/` / `venv/`
 
-# Archivos del sistema operativo
-.DS_Store
-Thumbs.db
+### 3. Volver a Railway
+Una vez que el *push* termine y veas tus archivos en GitHub:
+* Regresa a Railway, haz clic en **Refresh** y selecciona `carboleda0707-code/comprando-ando`[cite: 12, 13].
+* Agrega la base de datos **PostgreSQL** en el proyecto y configura las variables de entorno (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT_URL`, `R2_PUBLIC_URL`, `DATABASE_URL` y `API_BASE_URL`)[cite: 9, 12].
+
+¿Ya tienes Git inicializado en esa carpeta o necesitas que revisemos el `.gitignore` y el comando de arranque antes de hacer el `push`?

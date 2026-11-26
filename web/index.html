@@ -15,7 +15,7 @@
 <div>
     <!-- 1. BARRA SUPERIOR PROMOCIONAL -->
     <div class="bg-black text-white text-[11px] py-1.5 px-4 text-center font-semibold tracking-wide flex justify-center items-center gap-2">
-        <span>✨ PAGOS 100% SEGUROS Y ENVÍOS A TODO EL ECUADOR</span>
+        <span>✨ PAGOS SEGUROS Y ENVÍOS A TODO EL PAÍS</span>
     </div>
 
     <!-- CONTENEDOR FIJO SUPERIOR: Menú + Barra de Categorías -->
@@ -26,13 +26,13 @@
                 <div class="flex items-center justify-between h-20">
                     <div class="flex items-center">
                         <a href="#" onclick="irAInicio()" class="flex items-center py-2 cursor-pointer">
-                            <img src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Fajas Isabella Logo" class="h-12 sm:h-16 w-auto object-contain transition-transform hover:scale-105">
+                            <img id="header-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-12 sm:h-16 w-auto object-contain transition-transform hover:scale-105">
                         </a>
                     </div>
 
                     <nav class="hidden md:flex items-center space-x-6 text-sm font-semibold text-slate-700">
                         <a href="#" onclick="irAInicio()" class="hover:text-rose-600 transition cursor-pointer">INICIO</a>
-                        
+
                         <div class="relative dropdown py-5 cursor-pointer">
                             <div class="flex items-center gap-1 hover:text-rose-600 transition">
                                 <span>TIENDA / CATEGORÍAS</span>
@@ -56,7 +56,7 @@
 
                     <div class="flex items-center gap-3">
                         <div class="relative hidden sm:block">
-                            <input type="text" id="input-busqueda" onkeyup="buscarProducto()" placeholder="Buscar faja, SKU..." 
+                            <input type="text" id="input-busqueda" onkeyup="buscarProducto()" placeholder="Buscar producto, SKU..."
                                 class="bg-slate-100 text-xs text-slate-800 rounded-full pl-8 pr-4 py-2 w-44 focus:w-60 focus:bg-white focus:ring-2 focus:ring-rose-500 border border-transparent focus:border-rose-500 transition-all outline-none">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-400"></i>
                         </div>
@@ -101,8 +101,8 @@
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center bg-white p-4 sm:p-5 rounded-3xl border border-slate-100 shadow-sm">
                 <div class="relative rounded-2xl overflow-hidden bg-slate-900 shadow-inner h-[240px] sm:h-[280px] flex items-center justify-center">
-                    <img id="home-historia-img" src="" alt="Historia Fajas Isabella" class="w-full h-full object-cover rounded-2xl">
-                    <video id="home-historia-video" class="w-full h-full object-cover rounded-2xl hidden" autoplay muted loop playsinfile>
+                    <img id="home-historia-img" src="" alt="Historia" class="w-full h-full object-cover rounded-2xl">
+                    <video id="home-historia-video" class="w-full h-full object-cover rounded-2xl hidden" autoplay muted loop playsinline>
                         <source id="home-historia-video-source" src="" type="video/mp4">
                     </video>
                 </div>
@@ -123,7 +123,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center max-w-xl mx-auto mb-4 space-y-0.5">
                     <span class="text-rose-600 font-bold text-xs uppercase tracking-wider">Comunidad y Confianza</span>
-                    <h2 class="text-lg sm:text-xl font-black text-slate-900">Belleza y Directos</h2>
+                    <h2 class="text-lg sm:text-xl font-black text-slate-900">Novedades y Directos</h2>
                     <p class="text-xs text-slate-500">Sigue nuestras publicaciones diarias y conéctate a nuestras transmisiones en vivo.</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
@@ -136,7 +136,7 @@
                         </div>
                         <div class="space-y-1">
                             <h3 class="text-sm font-bold text-white">¡Conéctate a TikTok Live!</h3>
-                            <p class="text-xs text-slate-300 max-w-xs">Resolvemos tus dudas sobre tallas, modelos y entregas en tiempo real.</p>
+                            <p class="text-xs text-slate-300 max-w-xs">Resolvemos tus dudas sobre modelos, tallas y entregas en tiempo real.</p>
                         </div>
                         <a id="sec2-tk-btn" href="https://tiktok.com" target="_blank" class="inline-block bg-white text-slate-900 hover:bg-rose-600 hover:text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-md">
                             Abrir Transmisión en Vivo →
@@ -202,7 +202,7 @@
     <!-- 5. CATÁLOGO GENERAL -->
     <main id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" style="display: none;">
         <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200">
-            <h2 id="titulo-categoria" class="text-lg font-black text-slate-900 uppercase">Catálogo de Prendas</h2>
+            <h2 id="titulo-categoria" class="text-lg font-black text-slate-900 uppercase">Catálogo de Productos</h2>
             <span id="total-productos" class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">0 modelos</span>
         </div>
         <div id="catalog-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
@@ -216,17 +216,17 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             <div class="space-y-3">
                 <div class="flex items-center gap-2">
-                    <img src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Fajas Isabella" class="h-10 w-auto bg-white p-1 rounded-lg">
-                    <span class="text-white font-extrabold text-lg">FAJAS ISABELLA</span>
+                    <img id="footer-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-10 w-auto bg-white p-1 rounded-lg">
+                    <span id="footer-nombre-empresa" class="text-white font-extrabold text-lg">TIENDA</span>
                 </div>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    Especialistas en prendas reductoras, moldeadoras y de uso posquirúrgico con estándares de alta calidad. Resalta tu belleza con total comodidad.
+                <p id="footer-descripcion" class="text-xs text-slate-400 leading-relaxed">
+                    Catálogo en línea y atención directa con estándares de calidad y comodidad.
                 </p>
                 <div class="flex items-center gap-3 pt-2">
                     <a id="footer-instagram" href="https://instagram.com" target="_blank" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition"><i class="fa-brands fa-instagram text-sm"></i></a>
                     <a id="footer-facebook" href="https://facebook.com" target="_blank" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-blue-600 text-white flex items-center justify-center transition"><i class="fa-brands fa-facebook-f text-sm"></i></a>
                     <a id="footer-tiktok" href="https://tiktok.com" target="_blank" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-black text-white flex items-center justify-center transition"><i class="fa-brands fa-tiktok text-sm"></i></a>
-                    <a id="footer-whatsapp" href="https://wa.me/593983870398" target="_blank" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-emerald-600 text-white flex items-center justify-center transition"><i class="fa-brands fa-whatsapp text-sm"></i></a>
+                    <a id="footer-whatsapp" href="#" target="_blank" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-emerald-600 text-white flex items-center justify-center transition"><i class="fa-brands fa-whatsapp text-sm"></i></a>
                 </div>
             </div>
 
@@ -253,16 +253,16 @@
             <div>
                 <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-4 border-l-2 border-rose-500 pl-2">Contacto y Envíos</h4>
                 <ul class="space-y-2 text-xs text-slate-400">
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-rose-500"></i> <span id="footer-direccion">Guayaquil, Ecuador</span></li>
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-phone text-emerald-500"></i> <span id="footer-telefono">+593 98 387 0398</span></li>
-                    <li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-blue-500"></i> <span id="footer-correo">ventas@fajasisabella.com</span></li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-rose-500"></i> <span id="footer-direccion"></span></li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-phone text-emerald-500"></i> <span id="footer-telefono"></span></li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-blue-500"></i> <span id="footer-correo"></span></li>
                 </ul>
             </div>
         </div>
 
         <div class="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500">
-            <p>© 2026 Fajas Isabella. Todos los derechos reservados.</p>
-            <p class="mt-2 sm:mt-0">Diseñado con dedicación para el confort y elegancia femenina.</p>
+            <p id="footer-copyright">Todos los derechos reservados.</p>
+            <p class="mt-2 sm:mt-0">Atención en línea y despacho de pedidos.</p>
         </div>
     </div>
 </footer>
@@ -313,7 +313,7 @@
             <h3 style="margin:0; color:#1e293b; font-size:16px; font-weight:800;">📦 Finalizar Compra</h3>
             <button onclick="cerrarModalCheckout()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#64748b;">&times;</button>
         </div>
-        
+
         <form id="formCheckoutWapp">
             <!-- MODALIDAD DE PAGO (PLAN ACUMULATIVO) -->
             <div class="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl" style="margin-bottom:15px;">
@@ -328,13 +328,13 @@
                         ✨ Plan Acumulativo (Abonos)
                     </label>
                 </div>
-                
+
                 <div id="contenedor-plan-acumulativo" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0;">
-                    <p style="font-size:11px; color:#64748b; margin:0 0 8px 0;">Aparta tu prenda abonando una parte y completa el saldo poco a poco.</p>
+                    <p style="font-size:11px; color:#64748b; margin:0 0 8px 0;">Aparta tu pedido abonando una parte y completa el saldo poco a poco.</p>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                         <span style="font-size:12px; font-weight:bold; color:#334155;">Monto de tu Abono Inicial ($):</span>
-                        <input type="number" id="input-abono-inicial" value="0.00" min="1" step="0.01" 
-                               style="width:90px; text-align:right; border:1px solid #cbd5e1; border-radius:6px; padding:4px; font-size:12px; font-weight:bold; background:white;" 
+                        <input type="number" id="input-abono-inicial" value="0.00" min="1" step="0.01"
+                               style="width:90px; text-align:right; border:1px solid #cbd5e1; border-radius:6px; padding:4px; font-size:12px; font-weight:bold; background:white;"
                                oninput="calcularSaldoPendiente()">
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -400,14 +400,14 @@
                 <input type="file" id="wapp_comprobante" accept="image/*,application/pdf" style="width:100%; font-size:11px; color:#475569;">
             </div>
 
-            <!-- ✅ CHECKBOX OBLIGATORIO LOPDP (LEY DE PROTECCIÓN DE DATOS ECUADOR) -->
+            <!-- CHECKBOX OBLIGATORIO LOPDP -->
             <div style="margin: 15px 0; padding: 10px; background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 8px; display: flex; align-items: flex-start; gap: 8px;">
                 <input type="checkbox" id="check_lopdp" required style="margin-top: 2px; width: 16px; height: 16px; cursor: pointer; accent-color: #e11d48;">
                 <label for="check_lopdp" style="font-size:11px; color:#475569; line-height:1.4; cursor:pointer;">
-                    He leído y acepto los 
-                    <a href="/web/lopdp.html" target="_blank" style="color:#e11d48; font-weight:bold; text-decoration:underline;">Términos y Condiciones</a> 
-                    y autorizo el tratamiento de mis datos personales según la 
-                    <a href="/web/lopdp.html" target="_blank" style="color:#e11d48; font-weight:bold; text-decoration:underline;">Ley Orgánica de Protección de Datos Personales (LOPDP) de Ecuador</a>.
+                    He leído y acepto los
+                    <a href="/web/lopdp.html" target="_blank" style="color:#e11d48; font-weight:bold; text-decoration:underline;">Términos y Condiciones</a>
+                    y autorizo el tratamiento de mis datos personales según la
+                    <a href="/web/lopdp.html" target="_blank" style="color:#e11d48; font-weight:bold; text-decoration:underline;">Ley Orgánica de Protección de Datos Personales (LOPDP)</a>.
                 </label>
             </div>
 
@@ -443,7 +443,7 @@
             <button onclick="cambiarTabAuth('login')" id="tab-login-btn" class="flex-1 pb-2 font-bold text-sm text-rose-600 border-b-2 border-rose-600 cursor-pointer">Iniciar Sesión</button>
             <button onclick="cambiarTabAuth('registro')" id="tab-registro-btn" class="flex-1 pb-2 font-bold text-sm text-slate-400 cursor-pointer">Registrarse</button>
         </div>
-        
+
         <div id="form-login-container">
             <form onsubmit="ejecutarLogin(event)" class="space-y-3">
                 <div>
@@ -489,7 +489,7 @@
             <div class="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center text-rose-600 font-extrabold text-lg" id="perfil-inicial">U</div>
             <div>
                 <h3 class="text-base font-extrabold text-slate-900" id="perfil-nombre">Nombre de Usuario</h3>
-                <p class="text-xs text-slate-500" id="perfil-correo">correo@ejemplo.com</p>
+                <p class="text-xs text-slate-500" id="perfil-correo"></p>
             </div>
         </div>
         <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">📦 Mis Pedidos y Compras Anteriores</h4>
@@ -514,7 +514,7 @@
                 alert("Tu carrito está vacío.");
                 return;
             }
-            const usuarioStr = localStorage.getItem('usuario_fajas');
+            const usuarioStr = localStorage.getItem('usuario_tienda') || localStorage.getItem('usuario_fajas');
             if (usuarioStr) {
                 try {
                     const usuario = JSON.parse(usuarioStr);

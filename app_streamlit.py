@@ -1,6 +1,9 @@
 import sys
 import os
 import socket
+from dotenv import load_dotenv
+
+load_dotenv()
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 if current_dir not in sys.path:
@@ -8,6 +11,7 @@ if current_dir not in sys.path:
 
 import streamlit as st
 import streamlit.components.v1 as components
+from config import NOMBRE_EMPRESA, API_BASE_URL
 from modules.login_admin import render_login_admin
 
 from modules.inventario_ui import render_inventario
@@ -19,36 +23,56 @@ from modules.clientes_ui import render_clientes
 from modules.reportes_ui import render_reportes
 from modules.home_admin_ui import render_home_admin
 from modules.cobranzas_ui import render_gestion_cobranzas
-from modules.dashboard_ui import render_dashboard_admin  # <--- NUEVO PANEL EJECUTIVO
+from modules.dashboard_ui import render_dashboard_admin
 
-# Configuración general de la página
 st.set_page_config(
-    page_title="Fajas Isabella - Sistema Modular", 
-    page_icon="🛍️", 
+    page_title=f"{NOMBRE_EMPRESA} - Sistema Modular",
+    page_icon="🛍️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-# --- BLINDAJE Y AUTO-DETECCIÓN INTELIGENTE DE ENTORNO ---
+st.markdown(
+    """
+    <style>
+    .stButton > button:hover {
+        border-color: #f97316 !important;
+        color: #f97316 !important;
+    }
+    div[data-testid="stSidebar"] [role="radiogroup"] label[data-checked="true"] > div:first-child {
+        background-color: #f97316 !important;
+        border-color: #f97316 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
 def obtener_url_api():
-    if os.getenv("API_BASE_URL"):
-        return os.getenv("API_BASE_URL").strip()
-    
+    if API_BASE_URL:
+        return API_BASE_URL.strip()
+
+    railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    if railway_domain:
+        return railway_domain if railway_domain.startswith("http") else f"https://{railway_domain}"
+
     es_nube = os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("PORT")
     if es_nube:
-        return "https://fajasisabella-production.up.railway.app"
-    
+        return ""
+
     try:
         hostname = socket.gethostname().lower()
         if "localhost" in hostname or "desktop" in hostname or os.getenv("USERNAME") or os.getenv("USER"):
             return "http://localhost:8000"
     except Exception:
         pass
-    
+
     return "http://localhost:8000"
 
+
 base_url = obtener_url_api().rstrip("/")
-st.session_state["API_URL"] = f"{base_url}/api" if not base_url.endswith("/api") else base_url
+st.session_state["API_URL"] = f"{base_url}/api" if (base_url and not base_url.endswith("/api")) else (f"{base_url}/api" if base_url else "/api")
 
 # --- ESTADOS DE SESIÓN ---
 if "autenticado" not in st.session_state:
@@ -62,6 +86,7 @@ if "rol_actual" not in st.session_state:
 if not st.session_state["autenticado"]:
     render_login_admin()
     st.stop()
+
 
 # --- WIDGET DE NOTIFICACIONES EN TIEMPO REAL ---
 def render_live_notifications_widget(api_url: str):
@@ -94,7 +119,7 @@ def render_live_notifications_widget(api_url: str):
                         const res = await fetch(apiUrl);
                         if (!res.ok) return;
                         const data = await res.json();
-                        
+
                         if (!data || typeof data.id === 'undefined') return;
 
                         if (ultimoIdConocido !== null && data.id > ultimoIdConocido) {{
@@ -145,7 +170,7 @@ def render_live_notifications_widget(api_url: str):
                     card.style.position = 'fixed';
                     card.style.bottom = '30px';
                     card.style.right = '30px';
-                    card.style.backgroundColor = '#e11d48';
+                    card.style.backgroundColor = '#ea580c';
                     card.style.color = '#ffffff';
                     card.style.padding = '18px 25px';
                     card.style.borderRadius = '16px';
@@ -156,7 +181,7 @@ def render_live_notifications_widget(api_url: str):
                     card.style.fontFamily = 'sans-serif';
                     card.style.border = '2px solid #ffffff';
                     card.innerHTML = "🎉 ¡Nueva Venta en Directo!<br><span style='font-size:13px; font-weight:normal;'>Factura #" + numFactura + " - " + cliente + " ($" + Number(total).toFixed(2) + ")</span>";
-                    
+
                     parentDoc.body.appendChild(card);
                     setTimeout(() => {{ card.remove(); }}, 10000);
                 }}
@@ -169,6 +194,7 @@ def render_live_notifications_widget(api_url: str):
     </html>
     """
     components.html(widget_html, height=0, width=0)
+
 
 render_live_notifications_widget(st.session_state["API_URL"])
 
@@ -195,16 +221,16 @@ modulos_disponibles = []
 
 if es_administrador:
     modulos_disponibles = [
-        "📊 Panel Ejecutivo",       # <--- NUEVA PRESENTACIÓN EN EL MENÚ
-        "📦 Inventario", 
-        "💳 Ventas", 
-        "✨ Cobranzas Acumulativas",  
+        "📊 Panel Ejecutivo",
+        "📦 Inventario",
+        "💳 Ventas",
+        "✨ Cobranzas Acumulativas",
         "🚚 Logística",
-        "📥 Compras", 
+        "📥 Compras",
         "🏭 Proveedores",
         "👥 Clientes",
         "📊 Reportes",
-        "🌐 Panel Web"
+        "🌐 Panel Web",
     ]
 else:
     if es_ventas:
@@ -213,7 +239,7 @@ else:
         modulos_disponibles.append("🚚 Logística")
     if es_inventario:
         modulos_disponibles.append("📦 Inventario")
-    
+
     if not modulos_disponibles:
         modulos_disponibles = ["📊 Panel Ejecutivo", "📦 Inventario"]
 
@@ -226,9 +252,9 @@ if st.session_state["menu_modulo_activo"] not in modulos_disponibles:
     st.session_state["menu_modulo_activo"] = modulos_disponibles[0]
 
 seccion = st.sidebar.radio(
-    "Seleccione el Módulo de Trabajo:", 
-    modulos_disponibles, 
-    key="menu_modulo_activo"
+    "Seleccione el Módulo de Trabajo:",
+    modulos_disponibles,
+    key="menu_modulo_activo",
 )
 
 # --- ENCABEZADO SUPERIOR EN 2 NIVELES ---
@@ -236,13 +262,13 @@ col_head1, col_head2 = st.columns([2.5, 1.5])
 
 with col_head1:
     st.markdown(
-        """
+        f"""
         <div style="line-height: 1.2;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: #1e293b;">🛍️ Fajas Isabella</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: #0f172a;">🛍️ {NOMBRE_EMPRESA}</div>
             <div style="font-size: 1.1rem; font-weight: 700; color: #334155; margin-top: 4px;">Panel de Gestión Administrativa</div>
         </div>
-        """, 
-        unsafe_allow_html=True
+        """,
+        unsafe_allow_html=True,
     )
 
 with col_head2:
@@ -250,17 +276,17 @@ with col_head2:
         f"""
         <div style="text-align: right; line-height: 1.3; padding-top: 4px;">
             <span style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Módulo Activo:</span><br>
-            <span style="font-size: 0.95rem; color: #FF4B4B; font-weight: 700;">{seccion}</span>
+            <span style="font-size: 0.95rem; color: #f97316; font-weight: 700;">{seccion}</span>
         </div>
-        """, 
-        unsafe_allow_html=True
+        """,
+        unsafe_allow_html=True,
     )
 
-st.markdown("<div style='margin-bottom: 20px;'></div>", unsafe_allow_html=True)
+st.markdown("<div style='margin-bottom: 20px; border-bottom: 2px solid #f97316;'></div>", unsafe_allow_html=True)
 
 # --- RENDERIZADO DE MÓDULOS ---
 if seccion == "📊 Panel Ejecutivo":
-    render_dashboard_admin(st.session_state["API_URL"])  # <--- NUEVA VISTA INTEGRADA
+    render_dashboard_admin(st.session_state["API_URL"])
 elif seccion == "📦 Inventario":
     render_inventario()
 elif seccion == "💳 Ventas":
