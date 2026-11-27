@@ -1332,22 +1332,32 @@ async function ejecutarLogin(event) {
 
 async function ejecutarRegistro(event) {
     event.preventDefault();
-    const nombre = document.getElementById('reg-nombre').value;
-    const correo = document.getElementById('reg-correo').value;
+    const nombre = document.getElementById('reg-nombre').value.trim();
+    const correo = document.getElementById('reg-correo').value.trim();
     const password = document.getElementById('reg-password').value;
     const passwordConfirm = document.getElementById('reg-password-confirm').value;
-    const telefono = document.getElementById('reg-telefono').value;
-    const direccion = document.getElementById('reg-direccion').value;
+    const telefono = document.getElementById('reg-telefono').value.trim();
+    const direccion = document.getElementById('reg-direccion').value.trim();
 
-    if (password !== passwordConfirm) { alert("⚠️ Las contraseñas no coinciden."); return; }
+    if (password !== passwordConfirm) {
+        alert("⚠️ Las contraseñas no coinciden.");
+        return;
+    }
 
     try {
+        const formData = new FormData();
+        formData.append("nombre", nombre);
+        formData.append("correo", correo);
+        formData.append("password", password);
+        formData.append("telefono", telefono);
+        formData.append("direccion", direccion);
+
         const res = await fetch('/api/web/auth/registro', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nombre, correo, password, telefono, direccion })
+            body: formData
         });
         const data = await res.json();
+
         if (res.ok && data.status === 'success') {
             guardarUsuarioLogueado(data.cliente);
             cerrarModalAuth();
@@ -1366,7 +1376,9 @@ async function ejecutarRegistro(event) {
             }
             alert("Error:\n" + msgError);
         }
-    } catch (e) { alert("Error de conexión."); }
+    } catch (e) {
+        alert("Error de conexión.");
+    }
 }
 
 async function abrirModalPerfil() {
