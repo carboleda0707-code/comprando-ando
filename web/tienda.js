@@ -6,13 +6,13 @@ let nombreEmpresaGlobal = "Tienda";
 let r2PublicBaseUrl = (
     window.R2_PUBLIC_BASE_URL ||
     document.currentScript?.dataset?.r2PublicUrl ||
-    document.querySelector('script[src*="tienda.js"]')?.dataset?.r2PublicUrl ||
+    document.querySelector('script[src*="tienda"]')?.dataset?.r2PublicUrl ||
     ""
 ).trim().replace(/\/+$/, "");
 
 function construirSvgFallback(texto = nombreEmpresaGlobal) {
     const etiqueta = String(texto || "Tienda").replace(/[<>&"]/g, "");
-    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23f1f5f9'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2394a3b8' font-size='10'>${etiqueta}</text></svg>`;
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%23141417'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23a3a3a3' font-size='10'>${etiqueta}</text></svg>`;
 }
 
 let productos = [];
@@ -77,11 +77,11 @@ function mostrarSlide(index) {
 
     dots.forEach((dot, i) => {
         if (i === index) {
-            dot.classList.remove('bg-white/50', 'opacity-60');
-            dot.classList.add('bg-white', 'opacity-100');
+            dot.classList.remove('bg-white/40', 'opacity-60');
+            dot.classList.add('bg-orange-500', 'opacity-100');
         } else {
-            dot.classList.remove('bg-white', 'opacity-100');
-            dot.classList.add('bg-white/50', 'opacity-60');
+            dot.classList.remove('bg-orange-500', 'opacity-100');
+            dot.classList.add('bg-white/40', 'opacity-60');
         }
     });
 }
@@ -143,17 +143,17 @@ async function cargarConfiguracionHomeDinamica() {
         slidesHtml += `
             <div class="hero-slide absolute inset-0 ${isActive} transition-opacity duration-700 ease-in-out">
                 <img src="${slide.imagen}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover" alt="${slide.titulo}">
-                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent flex items-center p-6 sm:p-10">
+                <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/90 via-neutral-950/55 to-transparent flex items-center p-6 sm:p-10">
                     <div class="max-w-lg text-white space-y-2">
-                        <span class="bg-rose-600 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${slide.tag}</span>
+                        <span class="bg-orange-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${slide.tag}</span>
                         <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">${slide.titulo}</h2>
-                        <p class="text-xs sm:text-sm text-slate-200">${slide.descripcion}</p>
-                        <button onclick="filtrarCategoria('TODAS')" class="mt-2 inline-block bg-white text-slate-900 hover:bg-rose-600 hover:text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
+                        <p class="text-xs sm:text-sm text-neutral-200">${slide.descripcion}</p>
+                        <button onclick="filtrarCategoria('TODAS')" class="mt-2 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
                     </div>
                 </div>
             </div>
         `;
-        dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-white opacity-100' : 'bg-white/50 opacity-60'} transition-all cursor-pointer"></button>`;
+        dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-orange-500 opacity-100' : 'bg-white/40 opacity-60'} transition-all cursor-pointer"></button>`;
     });
 
     const sliderContainer = document.getElementById('hero-slider-container');
@@ -301,17 +301,17 @@ function cargarCategoriasWeb() {
 
     let htmlScroll = `
         <button onclick="filtrarCategoria('TODAS')" id="btn-cat-INICIO" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
-            <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-slate-200 p-0.5 transition-all shadow-xs bg-rose-50 flex items-center justify-center shrink-0">
+            <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
                 <img src="/img/cat-todas.jpg" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="Todas">
             </div>
-            <span class="text-[9px] font-bold text-slate-700 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">Todas</span>
+            <span class="text-[9px] font-bold text-neutral-300 group-hover:text-orange-400 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">Todas</span>
         </button>
     `;
 
     let htmlDropdown = `
-        <a href="#inicio" onclick="irAInicio()" class="block px-4 py-2 hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-medium">🏠 Inicio / Bienvenida</a>
-        <a href="#catalogo" onclick="filtrarCategoria('TODAS')" class="block px-4 py-2 hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-medium">✨ Ver Todo el Catálogo</a>
-        <div class="border-t border-slate-100 my-1"></div>
+        <a href="#inicio" onclick="irAInicio()" class="block px-4 py-2 hover:bg-neutral-800 text-neutral-200 hover:text-orange-400 font-medium">🏠 Inicio / Bienvenida</a>
+        <a href="#catalogo" onclick="filtrarCategoria('TODAS')" class="block px-4 py-2 hover:bg-neutral-800 text-neutral-200 hover:text-orange-400 font-medium">✨ Ver Todo el Catálogo</a>
+        <div class="border-t border-neutral-800 my-1"></div>
     `;
 
     if (Array.isArray(categoriasOficiales)) {
@@ -322,13 +322,13 @@ function cargarCategoriasWeb() {
 
             htmlScroll += `
                 <button onclick="filtrarCategoria('${nombreCat}')" id="btn-cat-${nombreCat}" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
-                    <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-slate-200 p-0.5 transition-all shadow-xs bg-rose-50 flex items-center justify-center shrink-0">
+                    <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
                         <img src="${imgCat}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="${nombreCat}">
                     </div>
-                    <span class="text-[9px] font-bold text-slate-700 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">${nombreCat}</span>
+                    <span class="text-[9px] font-bold text-neutral-300 group-hover:text-orange-400 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">${nombreCat}</span>
                 </button>
             `;
-            htmlDropdown += `<a href="#catalogo" onclick="filtrarCategoria('${nombreCat}')" class="block px-4 py-2 hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-medium">${nombreCat}</a>`;
+            htmlDropdown += `<a href="#catalogo" onclick="filtrarCategoria('${nombreCat}')" class="block px-4 py-2 hover:bg-neutral-800 text-neutral-200 hover:text-orange-400 font-medium">${nombreCat}</a>`;
         });
     }
 
@@ -353,44 +353,44 @@ function generarHTMLTarjetaProducto(p) {
 
         if (tieneDescuento) {
             preciosTextoHtml = minFinal === maxFinal
-                ? `<div class="flex items-center gap-2"><span class="text-xs text-slate-400 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-rose-600">$${minFinal.toFixed(2)}</span></div>`
-                : `<div class="flex items-center gap-1"><span class="text-[10px] text-slate-400 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-rose-600">$${minFinal.toFixed(2)} - $${maxFinal.toFixed(2)}</span></div>`;
+                ? `<div class="flex items-center gap-2"><span class="text-xs text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-orange-400">$${minFinal.toFixed(2)}</span></div>`
+                : `<div class="flex items-center gap-1"><span class="text-[10px] text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-orange-400">$${minFinal.toFixed(2)} - $${maxFinal.toFixed(2)}</span></div>`;
         } else {
             preciosTextoHtml = minOrig === maxOrig
-                ? `<span class="text-sm font-black text-slate-900">$${minOrig.toFixed(2)}</span>`
-                : `<span class="text-sm font-black text-slate-900">$${minOrig.toFixed(2)} - $${maxOrig.toFixed(2)}</span>`;
+                ? `<span class="text-sm font-black text-white">$${minOrig.toFixed(2)}</span>`
+                : `<span class="text-sm font-black text-white">$${minOrig.toFixed(2)} - $${maxOrig.toFixed(2)}</span>`;
         }
     } else {
-        preciosTextoHtml = `<span class="text-sm font-black text-slate-900">$0.00</span>`;
+        preciosTextoHtml = `<span class="text-sm font-black text-white">$0.00</span>`;
     }
 
     const coloresUnicos = variantes.length > 0 ? [...new Set(variantes.map(v => v.color))].join(", ") : "Variados";
     let badgePromo = '';
-    if (p.en_liquidacion) badgePromo = `<span class="absolute top-2 left-2 bg-rose-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">🔥 LIQUIDACIÓN</span>`;
-    else if (p.en_oferta) badgePromo = `<span class="absolute top-2 left-2 bg-amber-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">🏷️ OFERTA</span>`;
-    else if (p.es_nuevo) badgePromo = `<span class="absolute top-2 left-2 bg-blue-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">✨ NUEVO</span>`;
+    if (p.en_liquidacion) badgePromo = `<span class="absolute top-2 left-2 bg-orange-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">🔥 LIQUIDACIÓN</span>`;
+    else if (p.en_oferta) badgePromo = `<span class="absolute top-2 left-2 bg-sky-500 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">🏷️ OFERTA</span>`;
+    else if (p.es_nuevo) badgePromo = `<span class="absolute top-2 left-2 bg-amber-500 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">✨ NUEVO</span>`;
 
     const imgSrc = obtenerRutaImagenProducto(p.imagen_url);
 
     return `
-        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col justify-between group">
-            <div class="relative bg-slate-50 h-64 w-full flex items-center justify-center p-3 overflow-hidden">
+        <div class="bg-neutral-900 border border-neutral-800 hover:border-orange-500/60 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition flex flex-col justify-between group">
+            <div class="relative bg-neutral-950 h-64 w-full flex items-center justify-center p-3 overflow-hidden">
                 ${badgePromo}
                 <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain group-hover:scale-105 transition-all duration-300" alt="${p.nombre}">
-                <span class="absolute top-2 right-2 bg-slate-900/80 text-white text-[9px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">${variantes.length} Opciones</span>
+                <span class="absolute top-2 right-2 bg-neutral-900/90 border border-neutral-700 text-neutral-200 text-[9px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">${variantes.length} Opciones</span>
             </div>
             <div class="p-3.5 flex-1 flex flex-col justify-between">
                 <div>
-                    <span class="text-[9px] font-bold text-rose-600 tracking-wider uppercase">${p.categoria}</span>
-                    <h3 class="text-xs font-bold text-slate-800 line-clamp-1 mb-1">${p.nombre}</h3>
-                    <p class="text-[10px] text-slate-500 mb-2">Colores: <span class="font-medium text-slate-700">${coloresUnicos}</span></p>
+                    <span class="text-[9px] font-bold text-sky-400 tracking-wider uppercase">${p.categoria}</span>
+                    <h3 class="text-xs font-bold text-white line-clamp-1 mb-1">${p.nombre}</h3>
+                    <p class="text-[10px] text-neutral-400 mb-2">Colores: <span class="font-medium text-neutral-200">${coloresUnicos}</span></p>
                 </div>
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <div class="pt-2 border-t border-neutral-800 flex items-center justify-between">
                     <div>
-                        <span class="text-[9px] text-slate-400 block">Precio</span>
+                        <span class="text-[9px] text-neutral-500 block">Precio</span>
                         ${preciosTextoHtml}
                     </div>
-                    <button onclick="abrirModal(${p.id})" class="bg-slate-900 hover:bg-rose-600 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer">Ver Opciones</button>
+                    <button onclick="abrirModal(${p.id})" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer">Ver Opciones</button>
                 </div>
             </div>
         </div>
@@ -404,7 +404,7 @@ function renderizarCatalogo() {
     if (contadorElem) contadorElem.innerText = `${productosFiltrados.length} modelos`;
 
     if (productosFiltrados.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">No encontramos modelos en esta categoría.</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-neutral-400 text-sm">No encontramos modelos en esta categoría.</div>`;
     } else {
         container.innerHTML = productosFiltrados.map(p => generarHTMLTarjetaProducto(p)).join('');
     }
@@ -457,12 +457,12 @@ function renderizarNovedadesEnHome() {
     let htmlCards = destacados.map(p => generarHTMLTarjetaProducto(p)).join('');
 
     contenedorDestacados.innerHTML = `
-        <div class="mb-6 pb-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="mb-6 pb-3 border-b border-neutral-800 flex items-center justify-between">
             <div>
-                <span class="text-rose-600 font-bold text-xs uppercase tracking-wider">Colección Exclusiva</span>
-                <h3 class="text-xl font-black text-slate-900">✨ Novedades y Promociones Destacadas</h3>
+                <span class="text-orange-500 font-bold text-xs uppercase tracking-wider">Colección Exclusiva</span>
+                <h3 class="text-xl font-black text-white">✨ Novedades y Promociones Destacadas</h3>
             </div>
-            <button onclick="filtrarCategoria('TODAS')" class="text-xs font-bold text-rose-600 hover:text-rose-700 transition cursor-pointer">Ver todo el catálogo →</button>
+            <button onclick="filtrarCategoria('TODAS')" class="text-xs font-bold text-sky-400 hover:text-orange-400 transition cursor-pointer">Ver todo el catálogo →</button>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             ${htmlCards}
@@ -534,11 +534,11 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
 
         if (catSeleccionada !== 'NEW' && productosNuevos.length > 0) {
             htmlSecundario += `
-                <div class="mt-6 pt-4 border-t border-slate-200">
+                <div class="mt-6 pt-4 border-t border-neutral-800">
                     <div class="flex items-center justify-between mb-4">
                         <div>
-                            <span class="text-blue-600 font-bold text-xs uppercase tracking-wider">✨ Recién Llegados</span>
-                            <h3 class="text-lg font-black text-slate-900">Lo Nuevo de ${nombreEmpresaGlobal}</h3>
+                            <span class="text-amber-400 font-bold text-xs uppercase tracking-wider">✨ Recién Llegados</span>
+                            <h3 class="text-lg font-black text-white">Lo Nuevo de ${nombreEmpresaGlobal}</h3>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -550,11 +550,11 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
 
         if (catSeleccionada !== 'OFERTAS' && catSeleccionada !== 'LIQUIDACION' && productosOfertas.length > 0) {
             htmlSecundario += `
-                <div class="mt-6 pt-4 border-t border-slate-200">
+                <div class="mt-6 pt-4 border-t border-neutral-800">
                     <div class="flex items-center justify-between mb-4">
                         <div>
-                            <span class="text-amber-600 font-bold text-xs uppercase tracking-wider">🏷️ Descuentos Especiales</span>
-                            <h3 class="text-lg font-black text-slate-900">Productos en Oferta</h3>
+                            <span class="text-sky-400 font-bold text-xs uppercase tracking-wider">🏷️ Descuentos Especiales</span>
+                            <h3 class="text-lg font-black text-white">Productos en Oferta</h3>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -568,7 +568,7 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
     const secPublicidadOriginal = document.querySelector('#secciones-intro-container section:last-child');
     if (secPublicidadOriginal) {
         htmlSecundario += `
-            <div class="mt-6 pt-4 border-t border-slate-200">
+            <div class="mt-6 pt-4 border-t border-neutral-800">
                 ${secPublicidadOriginal.outerHTML}
             </div>
         `;
@@ -617,15 +617,15 @@ function abrirModal(productoId) {
         const itemUrl = obtenerRutaImagenProducto(item.url);
         if (item.tipo === 'img') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', false)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-slate-200 hover:border-rose-600 focus:border-rose-600 transition shrink-0 cursor-pointer shadow-xs">
+                <button onclick="cambiarMediaModal('${itemUrl}', false)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer shadow-xs bg-neutral-950">
                     <img src="${itemUrl}" class="w-full h-full object-cover">
                 </button>
             `;
         } else if (item.tipo === 'video') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', true)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-slate-200 hover:border-rose-600 focus:border-rose-600 transition shrink-0 bg-slate-900 flex items-center justify-center text-white cursor-pointer relative shadow-xs">
+                <button onclick="cambiarMediaModal('${itemUrl}', true)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative shadow-xs">
                     <i class="fa-solid fa-play text-base"></i>
-                    <span class="absolute bottom-0 inset-x-0 text-[10px] bg-black/80 text-center font-bold py-1">VIDEO</span>
+                    <span class="absolute bottom-0 inset-x-0 text-[10px] bg-black/85 text-white text-center font-bold py-1">VIDEO</span>
                 </button>
             `;
         }
@@ -635,7 +635,7 @@ function abrirModal(productoId) {
     if (productoSeleccionado.cartilla_url) {
         const cartillaUrl = obtenerRutaImagenProducto(productoSeleccionado.cartilla_url);
         cartillaHTML = `
-            <a href="${cartillaUrl}" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-200 transition my-1 cursor-pointer">
+            <a href="${cartillaUrl}" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-600/15 px-3.5 py-2 rounded-xl border border-orange-500/30 transition my-1 cursor-pointer">
                 <i class="fa-solid fa-ruler-horizontal text-sm"></i>
                 <span>Guía / Medidas</span>
             </a>
@@ -649,46 +649,46 @@ function abrirModal(productoId) {
             <div class="md:col-span-2 flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto max-h-[560px] no-scrollbar py-1">
                 ${thumbsHTML}
             </div>
-            <div class="md:col-span-6 relative bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 flex items-center justify-center h-[560px] shadow-inner" id="modal-visor-principal">
+            <div class="md:col-span-6 relative bg-neutral-950 rounded-3xl overflow-hidden border border-neutral-800 flex items-center justify-center h-[560px] shadow-inner" id="modal-visor-principal">
                 <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover transition-all duration-300">
             </div>
             <div class="md:col-span-4 space-y-4">
                 <div>
-                    <span class="text-[10px] font-bold text-rose-600 tracking-wider uppercase bg-rose-50 px-2.5 py-1 rounded-md">${productoSeleccionado.categoria}</span>
-                    <h3 class="text-lg font-extrabold text-slate-900 leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
+                    <span class="text-[10px] font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-md">${productoSeleccionado.categoria}</span>
+                    <h3 class="text-lg font-extrabold text-white leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
 
                     <div class="mt-2 space-y-1">
-                        <span id="etiqueta-descuento" class="inline-block bg-rose-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1" style="display: none;"></span>
+                        <span id="etiqueta-descuento" class="inline-block bg-orange-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1" style="display: none;"></span>
                         <div class="flex items-center gap-3">
-                            <span id="precio-tachado" class="text-sm text-slate-400 line-through font-bold" style="display: none;"></span>
-                            <p id="modal-precio" class="text-3xl font-black text-rose-600">$0.00</p>
+                            <span id="precio-tachado" class="text-sm text-neutral-500 line-through font-bold" style="display: none;"></span>
+                            <p id="modal-precio" class="text-3xl font-black text-orange-400">$0.00</p>
                         </div>
                     </div>
                 </div>
                 ${cartillaHTML}
-                <div class="space-y-3 border-t border-slate-100 pt-3">
+                <div class="space-y-3 border-t border-neutral-800 pt-3">
                     <div>
-                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Talla / Opción:</label>
+                        <label class="text-xs font-bold text-neutral-200 block mb-1.5">Talla / Opción:</label>
                         <div class="flex gap-2 flex-wrap" id="selector-tallas">
-                            ${tallas.map((t, idx) => `<button onclick="seleccionarTalla('${t}')" id="btn-talla-${t}" type="button" class="btn-talla px-3.5 py-1.5 text-xs rounded-xl font-bold border ${idx === 0 ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300'} transition cursor-pointer">${t}</button>`).join('')}
+                            ${tallas.map((t, idx) => `<button onclick="seleccionarTalla('${t}')" id="btn-talla-${t}" type="button" class="btn-talla px-3.5 py-1.5 text-xs rounded-xl font-bold border ${idx === 0 ? 'bg-orange-600 text-white border-orange-600 shadow-xs' : 'bg-neutral-950 text-neutral-300 border-neutral-700'} transition cursor-pointer">${t}</button>`).join('')}
                         </div>
                     </div>
                     <div>
-                        <label class="text-xs font-bold text-slate-800 block mb-1.5">Color / Variación:</label>
+                        <label class="text-xs font-bold text-neutral-200 block mb-1.5">Color / Variación:</label>
                         <div class="flex gap-2 flex-wrap" id="selector-colores"></div>
                     </div>
-                    <div class="bg-rose-50/60 border border-rose-100 p-3.5 rounded-2xl">
-                        <div class="text-xs text-slate-800 space-y-2">
-                            <div class="flex justify-between"><span class="text-slate-500">Variante:</span><span class="font-bold text-slate-900"><span id="resumen-talla">${tallaSeleccionada}</span> / <span id="resumen-color">${colorSeleccionado}</span></span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">Disponibilidad:</span><span class="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded" id="modal-stock">Consultando...</span></div>
-                            <div class="flex justify-between items-center pt-1"><span class="text-slate-700 font-bold">Cantidad:</span><div class="flex items-center border border-slate-300 rounded-xl bg-white overflow-hidden shadow-2xs"><button onclick="cambiarCantidadModal(-1)" type="button" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold transition cursor-pointer">-</button><input id="modal-cantidad-input" type="number" value="1" min="1" class="w-9 text-center text-xs font-black border-none outline-none bg-transparent" readonly><button onclick="cambiarCantidadModal(1)" type="button" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold transition cursor-pointer">+</button></div></div>
-                            <div class="flex justify-between items-center pt-1.5 text-sm font-black text-slate-900 border-t border-rose-200/60 mt-1"><span>Total:</span><span id="modal-total-seleccion" class="text-rose-600 text-xl">$0.00</span></div>
+                    <div class="bg-neutral-950 border border-neutral-800 p-3.5 rounded-2xl">
+                        <div class="text-xs text-neutral-200 space-y-2">
+                            <div class="flex justify-between"><span class="text-neutral-400">Variante:</span><span class="font-bold text-white"><span id="resumen-talla">${tallaSeleccionada}</span> / <span id="resumen-color">${colorSeleccionado}</span></span></div>
+                            <div class="flex justify-between"><span class="text-neutral-400">Disponibilidad:</span><span class="font-mono text-[10px] font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded" id="modal-stock">Consultando...</span></div>
+                            <div class="flex justify-between items-center pt-1"><span class="text-neutral-200 font-bold">Cantidad:</span><div class="flex items-center border border-neutral-700 rounded-xl bg-neutral-900 overflow-hidden shadow-2xs"><button onclick="cambiarCantidadModal(-1)" type="button" class="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">-</button><input id="modal-cantidad-input" type="number" value="1" min="1" class="w-9 text-center text-xs font-black border-none outline-none bg-transparent text-white" readonly><button onclick="cambiarCantidadModal(1)" type="button" class="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">+</button></div></div>
+                            <div class="flex justify-between items-center pt-1.5 text-sm font-black text-white border-t border-neutral-800 mt-1"><span>Total:</span><span id="modal-total-seleccion" class="text-orange-400 text-xl">$0.00</span></div>
                         </div>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
-                    <button onclick="agregarAlCarrito(false)" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"><span>Seguir Comprando</span></button>
-                    <button onclick="agregarAlCarrito(true)" type="button" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/20 transition cursor-pointer"><span>Ir al Carrito</span></button>
+                    <button onclick="agregarAlCarrito(false)" type="button" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"><span>Seguir Comprando</span></button>
+                    <button onclick="agregarAlCarrito(true)" type="button" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 transition cursor-pointer"><span>Ir al Carrito</span></button>
                 </div>
             </div>
         </div>
@@ -752,25 +752,25 @@ function actualizarColoresDisponibles() {
     if (!contenedorColores) return;
 
     contenedorColores.innerHTML = coloresDisponibles.map((c, idx) => {
-        let bgHex = "#1e293b";
+        let bgHex = "#262626";
         const cLower = c.toLowerCase();
         if (cLower.includes('beige') || cLower.includes('nude') || cLower.includes('arena') || cLower.includes('cocoa')) bgHex = "#d4b293";
         else if (cLower.includes('blanco')) bgHex = "#ffffff";
-        else if (cLower.includes('azul')) bgHex = "#2563eb";
-        else if (cLower.includes('vino') || cLower.includes('rojo')) bgHex = "#9f1239";
-        else if (cLower.includes('gris')) bgHex = "#64748b";
-        else if (cLower.includes('negro')) bgHex = "#000000";
+        else if (cLower.includes('azul')) bgHex = "#38bdf8";
+        else if (cLower.includes('vino') || cLower.includes('rojo') || cLower.includes('naranja')) bgHex = "#ea580c";
+        else if (cLower.includes('gris')) bgHex = "#737373";
+        else if (cLower.includes('negro')) bgHex = "#0a0a0c";
 
         const esSeleccionado = (c === colorSeleccionado || (idx === 0 && !colorSeleccionado));
         if (esSeleccionado && !colorSeleccionado) colorSeleccionado = c;
 
         const clasesBtn = esSeleccionado
-            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-            : "bg-white text-slate-700 border-slate-300";
+            ? "bg-orange-600 text-white border-orange-500 shadow-xs"
+            : "bg-neutral-950 text-neutral-300 border-neutral-700 hover:border-neutral-500";
 
         return `
             <button onclick="seleccionarColor('${c}')" id="btn-color-${c}" type="button" class="btn-color flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-xl font-bold border ${clasesBtn} transition cursor-pointer">
-                <span class="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block shadow-2xs" style="background-color: ${bgHex};"></span>
+                <span class="w-3.5 h-3.5 rounded-full border border-neutral-500 inline-block shadow-2xs" style="background-color: ${bgHex};"></span>
                 <span>${c}</span>
             </button>
         `;
@@ -782,13 +782,13 @@ function actualizarColoresDisponibles() {
 function seleccionarTalla(talla) {
     tallaSeleccionada = talla;
     document.querySelectorAll(".btn-talla").forEach(b => {
-        b.classList.remove("bg-rose-600", "text-white", "border-rose-600");
-        b.classList.add("bg-white", "text-slate-700", "border-slate-300");
+        b.classList.remove("bg-orange-600", "text-white", "border-orange-600");
+        b.classList.add("bg-neutral-950", "text-neutral-300", "border-neutral-700");
     });
     const btn = document.getElementById(`btn-talla-${talla}`);
     if (btn) {
-        btn.classList.remove("bg-white", "text-slate-700", "border-slate-300");
-        btn.classList.add("bg-rose-600", "text-white", "border-rose-600");
+        btn.classList.remove("bg-neutral-950", "text-neutral-300", "border-neutral-700");
+        btn.classList.add("bg-orange-600", "text-white", "border-orange-600");
     }
 
     actualizarColoresDisponibles();
@@ -807,13 +807,13 @@ function seleccionarTalla(talla) {
 function seleccionarColor(color) {
     colorSeleccionado = color;
     document.querySelectorAll(".btn-color").forEach(b => {
-        b.classList.remove("bg-slate-900", "text-white", "border-slate-900");
-        b.classList.add("bg-white", "text-slate-700", "border-slate-300");
+        b.classList.remove("bg-orange-600", "text-white", "border-orange-500");
+        b.classList.add("bg-neutral-950", "text-neutral-300", "border-neutral-700");
     });
     const btn = document.getElementById(`btn-color-${color}`);
     if (btn) {
-        btn.classList.remove("bg-white", "text-slate-700", "border-slate-300");
-        btn.classList.add("bg-slate-900", "text-white", "border-slate-900");
+        btn.classList.remove("bg-neutral-950", "text-neutral-300", "border-neutral-700");
+        btn.classList.add("bg-orange-600", "text-white", "border-orange-500");
     }
     const variante = obtenerVarianteActual();
     const imgElem = document.getElementById("modal-imagen-producto");
@@ -1207,21 +1207,21 @@ function actualizarCarritoUI() {
     const container = document.getElementById("carrito-items");
     if (!container) return;
     if (carrito.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">Tu carrito está vacío.</div>`;
+        container.innerHTML = `<div class="text-center py-12 text-neutral-400 text-xs">Tu carrito está vacío.</div>`;
         return;
     }
 
     container.innerHTML = carrito.map((item, index) => `
-        <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl">
+        <div class="flex items-center justify-between p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
             <div class="flex items-center gap-3">
-                <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-12 h-12 object-contain rounded-lg bg-white p-1 border">
+                <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-12 h-12 object-contain rounded-lg bg-neutral-900 p-1 border border-neutral-800">
                 <div>
-                    <h4 class="text-xs font-bold text-slate-800 line-clamp-1">${item.nombre}</h4>
-                    <p class="text-[10px] text-slate-500">Opción: <b>${item.talla}</b> | Variación: <b>${item.color}</b></p>
-                    <span class="text-xs font-black text-rose-600">$${item.precio.toFixed(2)} x ${item.cantidad}</span>
+                    <h4 class="text-xs font-bold text-white line-clamp-1">${item.nombre}</h4>
+                    <p class="text-[10px] text-neutral-400">Opción: <b class="text-neutral-200">${item.talla}</b> | Variación: <b class="text-neutral-200">${item.color}</b></p>
+                    <span class="text-xs font-black text-orange-400">$${item.precio.toFixed(2)} x ${item.cantidad}</span>
                 </div>
             </div>
-            <button onclick="eliminarDelCarrito(${index})" class="text-slate-400 hover:text-rose-600 text-xs p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+            <button onclick="eliminarDelCarrito(${index})" class="text-neutral-400 hover:text-orange-500 text-xs p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
         </div>
     `).join('');
 }
@@ -1281,13 +1281,13 @@ function cambiarTabAuth(tipo) {
     if (!btnLogin || !btnReg || !boxLogin || !boxReg) return;
 
     if (tipo === 'login') {
-        btnLogin.className = "flex-1 pb-2 font-bold text-sm text-rose-600 border-b-2 border-rose-600 cursor-pointer";
-        btnReg.className = "flex-1 pb-2 font-bold text-sm text-slate-400 cursor-pointer";
+        btnLogin.className = "flex-1 pb-2 font-bold text-sm text-orange-500 border-b-2 border-orange-500 cursor-pointer";
+        btnReg.className = "flex-1 pb-2 font-bold text-sm text-neutral-400 cursor-pointer";
         boxLogin.classList.remove('hidden');
         boxReg.classList.add('hidden');
     } else {
-        btnReg.className = "flex-1 pb-2 font-bold text-sm text-rose-600 border-b-2 border-rose-600 cursor-pointer";
-        btnLogin.className = "flex-1 pb-2 font-bold text-sm text-slate-400 cursor-pointer";
+        btnReg.className = "flex-1 pb-2 font-bold text-sm text-orange-500 border-b-2 border-orange-500 cursor-pointer";
+        btnLogin.className = "flex-1 pb-2 font-bold text-sm text-neutral-400 cursor-pointer";
         boxReg.classList.remove('hidden');
         boxLogin.classList.add('hidden');
     }
@@ -1368,23 +1368,23 @@ async function abrirModalPerfil() {
     document.getElementById('modal-perfil').classList.remove('hidden');
 
     const container = document.getElementById('historial-pedidos-container');
-    container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">Cargando tus pedidos...</div>`;
+    container.innerHTML = `<div class="text-center py-8 text-neutral-400 text-xs">Cargando tus pedidos...</div>`;
 
     try {
         const res = await fetch(`/api/web/auth/pedidos/${usuario.id}`);
         const pedidos = await res.json();
         if (pedidos.length === 0) {
-            container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">Aún no tienes compras registradas.</div>`;
+            container.innerHTML = `<div class="text-center py-8 text-neutral-400 text-xs">Aún no tienes compras registradas.</div>`;
             return;
         }
         container.innerHTML = pedidos.map(p => `
-            <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 text-xs space-y-1">
-                <div class="flex justify-between font-bold text-slate-900"><span>Factura #${p.numero_factura}</span><span class="text-rose-600">$${p.total.toFixed(2)}</span></div>
-                <div class="flex justify-between text-slate-500 text-[11px]"><span>Fecha: ${p.fecha}</span><span class="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">${p.estado_despacho}</span></div>
-                <div class="pt-1 border-t border-slate-200 text-[11px] flex justify-between"><span>Courier: <b>${p.courier}</b></span><span>Guía: <b>${p.numero_guia}</b></span></div>
+            <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs space-y-1">
+                <div class="flex justify-between font-bold text-white"><span>Factura #${p.numero_factura}</span><span class="text-orange-400">$${p.total.toFixed(2)}</span></div>
+                <div class="flex justify-between text-neutral-400 text-[11px]"><span>Fecha: ${p.fecha}</span><span class="font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded">${p.estado_despacho}</span></div>
+                <div class="pt-1 border-t border-neutral-800 text-[11px] flex justify-between text-neutral-300"><span>Courier: <b>${p.courier}</b></span><span>Guía: <b>${p.numero_guia}</b></span></div>
             </div>
         `).join('');
-    } catch (e) { container.innerHTML = `<div class="text-center py-8 text-rose-500 text-xs">Error al cargar historial.</div>`; }
+    } catch (e) { container.innerHTML = `<div class="text-center py-8 text-orange-400 text-xs">Error al cargar historial.</div>`; }
 }
 
 function cerrarModalPerfil() {
