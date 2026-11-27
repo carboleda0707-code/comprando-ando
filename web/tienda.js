@@ -1345,16 +1345,10 @@ async function ejecutarRegistro(event) {
     }
 
     try {
-        const formData = new FormData();
-        formData.append("nombre", nombre);
-        formData.append("correo", correo);
-        formData.append("password", password);
-        formData.append("telefono", telefono);
-        formData.append("direccion", direccion);
-
         const res = await fetch('/api/web/auth/registro', {
             method: 'POST',
-            body: formData
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, correo, password, telefono, direccion })
         });
         const data = await res.json();
 

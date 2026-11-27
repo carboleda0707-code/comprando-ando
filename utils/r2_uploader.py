@@ -1,6 +1,7 @@
 import os
 import re
 import uuid
+import mimetypes
 import boto3
 from botocore.config import Config
 from fastapi import UploadFile
@@ -17,6 +18,17 @@ from config import (
 def _slug_carpeta_defecto() -> str:
     limpio = re.sub(r"[^a-z0-9]+", "_", (NOMBRE_EMPRESA or "uploads").lower()).strip("_")
     return limpio or "uploads"
+
+
+def _resolver_extension(filename: str, content_type: str = None) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext:
+        return ext
+    if content_type:
+        guessed = mimetypes.guess_extension(content_type.split(";")[0].strip())
+        if guessed:
+            return ".jpg" if guessed == ".jpe" else guessed
+    return ""
 
 
 def obtener_cliente_s3():
@@ -60,11 +72,11 @@ async def subir_archivo_a_nube(file: UploadFile, folder: str = None) -> str:
             raise ValueError("⚠️ R2_BUCKET_NAME no está configurado en las variables de entorno o config.")
 
         carpeta_base = (folder or os.getenv("R2_FOLDER_PREFIX") or _slug_carpeta_defecto()).strip("/")
-        file_extension = os.path.splitext(file.filename)[1]
+        file_extension = _resolver_extension(file.filename, file.content_type)
         unique_filename = f"{carpeta_base}/{uuid.uuid4()}{file_extension}"
 
         contenido = await file.read()
-        print(f"Subiendo archivo '{file.filename}' a Cloudflare R2 en la ruta '{unique_filename}'...")
+        print(f"Subiendo archivo '{file.filename}' ({len(contenido)} bytes) a Cloudflare R2 en '{unique_filename}'...")
 
         s3_client.put_object(
             Bucket=bucket_name,
@@ -80,7 +92,7 @@ async def subir_archivo_a_nube(file: UploadFile, folder: str = None) -> str:
 
         print(f"¡Subida exitosa a R2! URL: {secure_url}")
 
-        file.seek(0)
+        await file.seek(0)
         return secure_url
 
     except Exception as e:

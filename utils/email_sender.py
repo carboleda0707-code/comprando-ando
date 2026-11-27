@@ -14,7 +14,12 @@ from config import (
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
-def enviar_correo_nueva_venta(datos_pedido: dict, comprobante_bytes: bytes = None, comprobante_nombre: str = None):
+def enviar_correo_nueva_venta(
+    datos_pedido: dict,
+    comprobante_bytes: bytes = None,
+    comprobante_nombre: str = None,
+    url_comprobante: str = None,
+):
     """
     CUENTA A (Brevo): Notificación interna al equipo de ventas cuando se registra un pedido web.
     """
@@ -29,6 +34,12 @@ def enviar_correo_nueva_venta(datos_pedido: dict, comprobante_bytes: bytes = Non
     if not remitente or not destinatario:
         print("⚠️ Advertencia: EMAIL_VENTAS_ORIGEN o EMAIL_DESTINO_VENTAS no están configurados.")
         return False
+
+    link_comprobante_html = ""
+    if url_comprobante:
+        link_comprobante_html = f"""
+            <p><strong>Comprobante en la nube:</strong> <a href="{url_comprobante}" target="_blank">Ver comprobante</a></p>
+        """
 
     payload = {
         "sender": {"email": remitente, "name": f"{NOMBRE_EMPRESA} - E-commerce"},
@@ -47,6 +58,7 @@ def enviar_correo_nueva_venta(datos_pedido: dict, comprobante_bytes: bytes = Non
                     <strong>Ciudad/Provincia:</strong> {datos_pedido['ciudad']}, {datos_pedido['provincia']}<br>
                     <strong>Dirección:</strong> {datos_pedido['direccion']}
                 </p>
+                {link_comprobante_html}
                 <h3 style="color: #e11d48;">Total a Pagar: ${datos_pedido['total']:.2f}</h3>
                 <p>Por favor ingrese al panel administrativo para verificar el comprobante y aprobar el pago.</p>
             </div>
