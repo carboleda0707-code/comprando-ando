@@ -1,8 +1,8 @@
-import streamlit as st
-import requests
+import json
 import os
 import pandas as pd
-import json
+import requests
+import streamlit as st
 
 if "API_URL" not in st.session_state:
     env_api = os.getenv("API_BASE_URL")
@@ -28,7 +28,10 @@ def resolver_url_imagen(url_o_path: str) -> str:
 
 
 def render_inventario():
-    st.markdown("<p style='color: #f97316; font-weight: 800; font-size: 1.05rem;'>📦 Productos e Inventarios</p>", unsafe_allow_html=True)
+    st.markdown(
+        "<p style='color: #f97316; font-weight: 800; font-size: 1.05rem;'>📦 Productos e Inventarios</p>",
+        unsafe_allow_html=True,
+    )
 
     if "accion_inventario" not in st.session_state:
         st.session_state.accion_inventario = "Registrar Nuevo Ítem"
@@ -40,14 +43,13 @@ def render_inventario():
         key="accion_inventario",
     )
 
+    categorias_disponibles = []
     try:
-        res_cat = requests.get(f"{API_URL}/categorias")
+        res_cat = requests.get(f"{API_URL}/categorias", timeout=5)
         if res_cat.status_code == 200 and res_cat.json():
-            categorias_disponibles = [c["nombre"] for c in res_cat.json()]
-        else:
-            categorias_disponibles = ["GENERAL"]
+            categorias_disponibles = [c["nombre"] for c in res_cat.json() if c.get("nombre")]
     except Exception:
-        categorias_disponibles = ["GENERAL"]
+        categorias_disponibles = []
 
     if accion == "Registrar Nuevo Ítem":
         col_tit, col_btn_excel = st.columns([1.8, 2.2])
@@ -58,19 +60,40 @@ def render_inventario():
                 st.caption("Sube tu backup en Excel para restaurar o recargar el inventario completo.")
                 reiniciar_desde_cero = st.checkbox(
                     "🗑️ Borrar inventario anterior (Restaurar desde 0)",
-                    value=True,
+                    value=False,
                     key="chk_reiniciar_excel",
                 )
-                archivo_excel = st.file_uploader("Selecciona archivo Excel (.xlsx)", type=["xlsx", "xls"], key="up_excel_masivo", label_visibility="collapsed")
+                archivo_excel = st.file_uploader(
+                    "Selecciona archivo Excel (.xlsx)",
+                    type=["xlsx", "xls"],
+                    key="up_excel_masivo",
+                    label_visibility="collapsed",
+                )
 
                 if archivo_excel is not None:
-                    if st.button("🚀 Procesar y Sincronizar Inventario", type="primary", use_container_width=True, key="btn_ejecutar_excel"):
+                    if st.button(
+                        "🚀 Procesar y Sincronizar Inventario",
+                        type="primary",
+                        use_container_width=True,
+                        key="btn_ejecutar_excel",
+                    ):
                         with st.spinner("Sincronizando inventario con la plantilla..."):
                             try:
-                                files = {"file": (archivo_excel.name, archivo_excel.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
+                                files = {
+                                    "file": (
+                                        archivo_excel.name,
+                                        archivo_excel.getvalue(),
+                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    )
+                                }
                                 data = {"reiniciar": str(reiniciar_desde_cero).lower()}
 
-                                response = requests.post(f"{API_URL}/inventario/importar-excel", data=data, files=files, timeout=60)
+                                response = requests.post(
+                                    f"{API_URL}/inventario/importar-excel",
+                                    data=data,
+                                    files=files,
+                                    timeout=60,
+                                )
 
                                 if response.status_code == 200:
                                     res_json = response.json()
@@ -88,8 +111,11 @@ def render_inventario():
         col_izq, col_der = st.columns([3, 1.2])
 
         with col_izq:
-            nombre_producto = st.text_input("Nombre del Modelo / Producto", placeholder="Ej: Modelo Base 01")
-            categoria = st.selectbox("Categoría del Producto", options=categorias_disponibles)
+            nombre_producto = st.text_input("Nombre del Modelo / Producto", placeholder="Ej: Cuadron Bateria")
+            if categorias_disponibles:
+                categoria = st.selectbox("Categoría del Producto", options=categorias_disponibles)
+            else:
+                categoria = st.text_input("Categoría del Producto", placeholder="Ingresa o crea una categoría")
 
             st.markdown("###### 🏷️ Variantes (Tallas/Medidas, Colores/Acabados, Precios, Stock y Descuento %)")
 
@@ -106,13 +132,13 @@ def render_inventario():
             for i in range(num_lineas_var):
                 datos_iniciales.append({
                     "sku": "",
-                    "talla": "Estándar" if i == 0 else "",
-                    "color": "Único" if i == 0 else "",
+                    "talla": "",
+                    "color": "",
                     "precio": 0.0,
                     "descuento_%": 0,
-                    "stock_actual": 10 if i == 0 else 0,
-                    "stock_minimo": 2,
-                    "stock_maximo": 20,
+                    "stock_actual": 0,
+                    "stock_minimo": 0,
+                    "stock_maximo": 0,
                 })
 
             df_inicial = pd.DataFrame(datos_iniciales)
@@ -127,7 +153,9 @@ def render_inventario():
                     "talla": st.column_config.TextColumn("Variante / Medida *", width="small"),
                     "color": st.column_config.TextColumn("Color / Tipo *", width="small"),
                     "precio": st.column_config.NumberColumn("Precio ($) *", format="$ %.2f", min_value=0.0, width="small"),
-                    "descuento_%": st.column_config.NumberColumn("Descuento %", format="%d%%", min_value=0, max_value=100, step=1, width="small"),
+                    "descuento_%": st.column_config.NumberColumn(
+                        "Descuento %", format="%d%%", min_value=0, max_value=100, step=1, width="small"
+                    ),
                     "stock_actual": st.column_config.NumberColumn("Stock", min_value=0, step=1, width="small"),
                     "stock_minimo": st.column_config.NumberColumn("Stock Mín.", min_value=0, step=1, width="small"),
                     "stock_maximo": st.column_config.NumberColumn("Stock Máx.", min_value=0, step=1, width="small"),
@@ -136,7 +164,9 @@ def render_inventario():
 
         with col_der:
             st.markdown("##### 📸 Imagen Principal del Ítem")
-            archivo_imagen = st.file_uploader("Subir imagen general:", type=["jpg", "jpeg", "png", "webp"], label_visibility="collapsed")
+            archivo_imagen = st.file_uploader(
+                "Subir imagen general:", type=["jpg", "jpeg", "png", "webp"], label_visibility="collapsed"
+            )
 
             if archivo_imagen is not None:
                 st.image(archivo_imagen, use_container_width=True)
@@ -154,7 +184,9 @@ def render_inventario():
             tipo_desc_reg = "GENERAL"
             if en_oferta or en_liquidacion:
                 col_d1, col_d2 = st.columns(2)
-                desc_oferta_reg = col_d1.number_input("% Oferta Base", min_value=0, max_value=100, value=0, step=1, key="reg_desc_val")
+                desc_oferta_reg = col_d1.number_input(
+                    "% Oferta Base", min_value=0, max_value=100, value=0, step=1, key="reg_desc_val"
+                )
                 tipo_desc_reg = col_d2.selectbox("Modalidad", options=["GENERAL", "INDIVIDUAL"], key="reg_tipo_desc")
 
             st.markdown("---")
@@ -164,7 +196,9 @@ def render_inventario():
                 img_3 = st.file_uploader("Galería #3", type=["jpg", "jpeg", "png", "webp"], key="reg_img3")
                 img_4 = st.file_uploader("Galería #4", type=["jpg", "jpeg", "png", "webp"], key="reg_img4")
                 video_file = st.file_uploader("Video Demostrativo", type=["mp4", "mov", "webm"], key="reg_video")
-                cartilla_file = st.file_uploader("Ficha / Guía Técnica", type=["jpg", "jpeg", "png", "webp", "pdf"], key="reg_cartilla")
+                cartilla_file = st.file_uploader(
+                    "Ficha / Guía Técnica", type=["jpg", "jpeg", "png", "webp", "pdf"], key="reg_cartilla"
+                )
 
         st.divider()
 
@@ -177,6 +211,8 @@ def render_inventario():
             campos_faltantes = []
             if not nombre_producto or str(nombre_producto).strip() in ["", "None", "nan"]:
                 campos_faltantes.append("Nombre del Modelo / Producto")
+            if not categoria or str(categoria).strip() in ["", "None", "nan"]:
+                campos_faltantes.append("Categoría del Producto")
             if archivo_imagen is None:
                 campos_faltantes.append("Imagen Principal del Producto")
             if df_variantes_editado is None or df_variantes_editado.empty:
@@ -207,17 +243,17 @@ def render_inventario():
                             "talla": talla,
                             "color": color,
                             "stock_actual": int(row.get("stock_actual", 0) or 0),
-                            "stock_minimo": int(row.get("stock_minimo", 2) or 2),
-                            "stock_maximo": int(row.get("stock_maximo", 20) or 20),
+                            "stock_minimo": int(row.get("stock_minimo", 0) or 0),
+                            "stock_maximo": int(row.get("stock_maximo", 0) or 0),
                             "precio": float(row.get("precio", 0.0) or 0.0),
                             "descuento_porcentaje": desc_var_val,
                             "imagen_url": "",
                         })
 
                     data_form = {
-                        "nombre": nombre_producto,
-                        "modelo": nombre_producto,
-                        "categoria": categoria,
+                        "nombre": nombre_producto.strip(),
+                        "modelo": nombre_producto.strip(),
+                        "categoria": categoria.strip(),
                         "en_liquidacion": str(en_liquidacion).lower(),
                         "es_nuevo": str(es_nuevo).lower(),
                         "en_oferta": str(en_oferta).lower(),
@@ -242,7 +278,7 @@ def render_inventario():
                     if cartilla_file:
                         files_form["cartilla"] = (cartilla_file.name, cartilla_file.getvalue(), cartilla_file.type)
 
-                    res = requests.post(f"{API_URL}/productos", data=data_form, files=files_form)
+                    res = requests.post(f"{API_URL}/productos", data=data_form, files=files_form, timeout=30)
 
                     if res.status_code == 200:
                         with col_msg:
@@ -257,7 +293,7 @@ def render_inventario():
     elif accion == "Mantenimiento Inventario":
         st.markdown("##### 📋 Mantenimiento y Edición de Inventario")
         try:
-            res = requests.get(f"{API_URL}/inventario")
+            res = requests.get(f"{API_URL}/inventario", timeout=10)
             if res.status_code == 200:
                 raw_json = res.json()
                 if raw_json:
@@ -271,36 +307,43 @@ def render_inventario():
 
                         data_tabla.append({
                             "ID Var": var_id,
-                            "Producto": prod_info.get("nombre", "N/D"),
-                            "Categoría": prod_info.get("categoria", "N/D"),
+                            "Producto": prod_info.get("nombre", ""),
+                            "Categoría": prod_info.get("categoria", ""),
                             "SKU": v.get("SKU", "") or v.get("sku", ""),
                             "Talla": v.get("Talla", "") or v.get("talla", ""),
                             "Color": v.get("Color", "") or v.get("color", ""),
                             "Precio ($)": v.get("Precio ($)", 0.0) or v.get("precio", 0.0),
                             "Descuento %": v.get("descuento_porcentaje", 0) or 0,
                             "Stock": v.get("Stock", 0) or v.get("stock_actual", 0),
-                            "Stock Mín.": v.get("Stock Mínimo", 2),
-                            "Stock Máx.": v.get("Stock Máximo", 20),
+                            "Stock Mín.": v.get("Stock Mínimo", 0),
+                            "Stock Máx.": v.get("Stock Máximo", 0),
                         })
 
                     df_inventario = pd.DataFrame(data_tabla)
 
                     col_f1, col_f2 = st.columns(2)
                     opciones_filtro = ["TODAS"] + categorias_disponibles
-                    filtro_cat = col_f1.selectbox("🔍 Filtrar por Categoría:", options=opciones_filtro, key="filtro_cat_select")
-                    filtro_texto = col_f2.text_input("🔍 Buscar por Nombre o SKU:", placeholder="Escribe para buscar...", key="filtro_texto_select")
+                    filtro_cat = col_f1.selectbox(
+                        "🔍 Filtrar por Categoría:", options=opciones_filtro, key="filtro_cat_select"
+                    )
+                    filtro_texto = col_f2.text_input(
+                        "🔍 Buscar por Nombre o SKU:", placeholder="Escribe para buscar...", key="filtro_texto_select"
+                    )
 
                     df_filtrado = df_inventario.copy()
                     if filtro_cat != "TODAS":
                         df_filtrado = df_filtrado[df_filtrado["Categoría"] == filtro_cat]
                     if filtro_texto:
-                        mask = df_filtrado["Producto"].str.contains(filtro_texto, case=False, na=False) | \
-                               df_filtrado["SKU"].str.contains(filtro_texto, case=False, na=False)
+                        mask = df_filtrado["Producto"].str.contains(
+                            filtro_texto, case=False, na=False
+                        ) | df_filtrado["SKU"].str.contains(filtro_texto, case=False, na=False)
                         df_filtrado = df_filtrado[mask]
 
                     st.divider()
                     st.markdown("##### 🛠️ Corrección de Variante, Estados, Multimedia y Fotos")
-                    st.caption("Selecciona la variante, edita sus atributos y gestiona por separado su foto específica y la foto general.")
+                    st.caption(
+                        "Selecciona la variante, edita su nombre/atributos y gestiona por separado su foto específica y la foto general."
+                    )
 
                     col_id_sel, col_btn_del = st.columns([3.0, 1.0], vertical_alignment="bottom")
 
@@ -310,7 +353,9 @@ def render_inventario():
                         lista_labels = []
                         for _, row in df_filtrado.iterrows():
                             v_id = row["ID Var"]
-                            label_desc = f"ID {v_id} — {row['Producto']} [{row['Talla']} | {row['Color']} | SKU: {row['SKU']}]"
+                            label_desc = (
+                                f"ID {v_id} — {row['Producto']} [{row['Talla']} | {row['Color']} | SKU: {row['SKU']}]"
+                            )
                             opciones_selectbox[label_desc] = v_id
                             lista_labels.append(label_desc)
 
@@ -322,13 +367,23 @@ def render_inventario():
                                     idx_sel_defecto = i_lbl
                                     break
 
-                        sel_var_label = col_id_sel.selectbox("Seleccionar Variante a Editar", options=lista_labels, index=idx_sel_defecto, key="select_variante_editar")
+                        sel_var_label = col_id_sel.selectbox(
+                            "Seleccionar Variante a Editar",
+                            options=lista_labels,
+                            index=idx_sel_defecto,
+                            key="select_variante_editar",
+                        )
                         var_id_input = opciones_selectbox[sel_var_label]
                         st.session_state["var_id_editando"] = var_id_input
 
-                        if col_btn_del.button("🗑️ Eliminar Variante", type="secondary", use_container_width=True, key=f"btn_del_var_{var_id_input}"):
+                        if col_btn_del.button(
+                            "🗑️ Eliminar Variante",
+                            type="secondary",
+                            use_container_width=True,
+                            key=f"btn_del_var_{var_id_input}",
+                        ):
                             try:
-                                res_del_var = requests.delete(f"{API_URL}/variantes/{var_id_input}")
+                                res_del_var = requests.delete(f"{API_URL}/variantes/{var_id_input}", timeout=10)
                                 if res_del_var.status_code == 200:
                                     st.success(f"✅ Variante ID {var_id_input} eliminada correctamente.")
                                     if "var_id_editando" in st.session_state:
@@ -340,22 +395,23 @@ def render_inventario():
                                 st.error(f"Error de conexión al eliminar: {err_del}")
                     else:
                         st.warning("⚠️ No se encontraron variantes con los filtros seleccionados.")
-                        var_id_input = 1
 
-                    variante_encontrada = mapa_variantes.get(var_id_input)
+                    variante_encontrada = mapa_variantes.get(var_id_input) if var_id_input is not None else None
                     cat_defecto = 0
                     p_info = {}
+                    nombre_prod_def = ""
                     liq_def = False
                     nuevo_def = False
                     oferta_def = False
-                    stock_min_def = 2
-                    stock_max_def = 20
+                    stock_min_def = 0
+                    stock_max_def = 0
                     desc_var_def = 0
                     desc_oferta_def = 0.0
                     tipo_desc_def = "GENERAL"
 
                     if variante_encontrada:
                         p_info = variante_encontrada.get("producto") or {}
+                        nombre_prod_def = p_info.get("nombre", "") or ""
                         cat_nombre_var = p_info.get("categoria", "")
                         if cat_nombre_var in categorias_disponibles:
                             cat_defecto = categorias_disponibles.index(cat_nombre_var)
@@ -365,23 +421,43 @@ def render_inventario():
                         oferta_def = bool(p_info.get("en_oferta", False))
                         desc_oferta_def = float(p_info.get("descuento_oferta", 0.0) or 0.0)
                         tipo_desc_def = p_info.get("tipo_descuento", "GENERAL") or "GENERAL"
-                        stock_min_def = int(variante_encontrada.get("Stock Mínimo", 2))
-                        stock_max_def = int(variante_encontrada.get("Stock Máximo", 20))
+                        stock_min_def = int(variante_encontrada.get("Stock Mínimo", 0) or 0)
+                        stock_max_def = int(variante_encontrada.get("Stock Máximo", 0) or 0)
                         desc_var_def = int(variante_encontrada.get("descuento_porcentaje", 0) or 0)
 
                     with st.form("form_modificar_variante"):
                         col_form_izq, col_form_der = st.columns([2.2, 1.2])
 
                         with col_form_izq:
-                            c1, c2, c3 = st.columns([1.5, 1, 1])
-                            nueva_cat = c1.selectbox("Categoría", options=categorias_disponibles, index=cat_defecto)
-                            nueva_talla = c2.text_input("Variante / Medida", value=variante_encontrada.get("Talla") or variante_encontrada.get("talla") or "")
-                            nuevo_color = c3.text_input("Color / Tipo", value=variante_encontrada.get("Color") or variante_encontrada.get("color") or "")
+                            c0, c1, c2, c3 = st.columns([1.6, 1.3, 1, 1])
+                            nuevo_nombre_prod = c0.text_input("Nombre del Producto", value=nombre_prod_def)
+                            if categorias_disponibles:
+                                nueva_cat = c1.selectbox("Categoría", options=categorias_disponibles, index=cat_defecto)
+                            else:
+                                nueva_cat = c1.text_input("Categoría", value=p_info.get("categoria", ""))
+                            nueva_talla = c2.text_input(
+                                "Variante / Medida",
+                                value=variante_encontrada.get("Talla") or variante_encontrada.get("talla") or ""
+                                if variante_encontrada
+                                else "",
+                            )
+                            nuevo_color = c3.text_input(
+                                "Color / Tipo",
+                                value=variante_encontrada.get("Color") or variante_encontrada.get("color") or ""
+                                if variante_encontrada
+                                else "",
+                            )
 
                             c4, c5, c6, c7 = st.columns(4)
-                            precio_val = float(variante_encontrada.get("Precio ($)") or variante_encontrada.get("precio") or 0.0) if variante_encontrada else 0.0
+                            precio_val = (
+                                float(variante_encontrada.get("Precio ($)") or variante_encontrada.get("precio") or 0.0)
+                                if variante_encontrada
+                                else 0.0
+                            )
                             nuevo_precio = c4.number_input("Precio ($)", min_value=0.0, value=precio_val, step=0.5)
-                            nuevo_desc_var = c5.number_input("Descuento %", min_value=0, max_value=100, value=desc_var_def, step=1)
+                            nuevo_desc_var = c5.number_input(
+                                "Descuento %", min_value=0, max_value=100, value=desc_var_def, step=1
+                            )
                             nuevo_stock_min = c6.number_input("Stock Mín.", min_value=0, value=stock_min_def, step=1)
                             nuevo_stock_max = c7.number_input("Stock Máx.", min_value=0, value=stock_max_def, step=1)
 
@@ -393,18 +469,34 @@ def render_inventario():
                             edit_en_oferta = ec3.checkbox("🏷️ En Oferta", value=oferta_def, key="edit_ofe")
 
                             col_md1, col_md2 = st.columns(2)
-                            edit_desc_oferta = col_md1.number_input("% Oferta Base", min_value=0, max_value=100, value=int(desc_oferta_def), step=1, key="edit_desc_oferta")
+                            edit_desc_oferta = col_md1.number_input(
+                                "% Oferta Base", min_value=0, max_value=100, value=int(desc_oferta_def), step=1, key="edit_desc_oferta"
+                            )
                             idx_tipo_def = 0 if tipo_desc_def == "GENERAL" else 1
-                            edit_tipo_desc = col_md2.selectbox("Modalidad Descuento", options=["GENERAL", "INDIVIDUAL"], index=idx_tipo_def, key="edit_tipo_desc")
+                            edit_tipo_desc = col_md2.selectbox(
+                                "Modalidad Descuento", options=["GENERAL", "INDIVIDUAL"], index=idx_tipo_def, key="edit_tipo_desc"
+                            )
 
                             st.markdown("---")
                             with st.expander("📂 Modificar Archivos Adicionales (Galería, Video, Ficha)"):
-                                edit_img_1 = st.file_uploader("Actualizar Galería #1", type=["jpg", "jpeg", "png", "webp"], key="edit_img1")
-                                edit_img_2 = st.file_uploader("Actualizar Galería #2", type=["jpg", "jpeg", "png", "webp"], key="edit_img2")
-                                edit_img_3 = st.file_uploader("Actualizar Galería #3", type=["jpg", "jpeg", "png", "webp"], key="edit_img3")
-                                edit_img_4 = st.file_uploader("Actualizar Galería #4", type=["jpg", "jpeg", "png", "webp"], key="edit_img4")
-                                edit_video_file = st.file_uploader("Actualizar Video Demostrativo", type=["mp4", "mov", "webm"], key="edit_video")
-                                edit_cartilla_file = st.file_uploader("Actualizar Ficha / Guía Técnica", type=["jpg", "jpeg", "png", "webp", "pdf"], key="edit_cartilla")
+                                edit_img_1 = st.file_uploader(
+                                    "Actualizar Galería #1", type=["jpg", "jpeg", "png", "webp"], key="edit_img1"
+                                )
+                                edit_img_2 = st.file_uploader(
+                                    "Actualizar Galería #2", type=["jpg", "jpeg", "png", "webp"], key="edit_img2"
+                                )
+                                edit_img_3 = st.file_uploader(
+                                    "Actualizar Galería #3", type=["jpg", "jpeg", "png", "webp"], key="edit_img3"
+                                )
+                                edit_img_4 = st.file_uploader(
+                                    "Actualizar Galería #4", type=["jpg", "jpeg", "png", "webp"], key="edit_img4"
+                                )
+                                edit_video_file = st.file_uploader(
+                                    "Actualizar Video Demostrativo", type=["mp4", "mov", "webm"], key="edit_video"
+                                )
+                                edit_cartilla_file = st.file_uploader(
+                                    "Actualizar Ficha / Guía Técnica", type=["jpg", "jpeg", "png", "webp", "pdf"], key="edit_cartilla"
+                                )
 
                         with col_form_der:
                             st.markdown("**Gestión de Fotos (Variante vs Ítem)**")
@@ -412,7 +504,10 @@ def render_inventario():
                             col_f_var, col_f_prod = st.columns(2)
 
                             with col_f_var:
-                                st.markdown("<p style='font-size:11px; font-weight:bold; text-align:center;'>FOTO VARIANTE</p>", unsafe_allow_html=True)
+                                st.markdown(
+                                    "<p style='font-size:11px; font-weight:bold; text-align:center;'>FOTO VARIANTE</p>",
+                                    unsafe_allow_html=True,
+                                )
 
                                 img_var_url = variante_encontrada.get("imagen_url") if variante_encontrada else ""
 
@@ -432,7 +527,10 @@ def render_inventario():
                                 )
 
                             with col_f_prod:
-                                st.markdown("<p style='font-size:11px; font-weight:bold; text-align:center;'>FOTO DEL ÍTEM</p>", unsafe_allow_html=True)
+                                st.markdown(
+                                    "<p style='font-size:11px; font-weight:bold; text-align:center;'>FOTO DEL ÍTEM</p>",
+                                    unsafe_allow_html=True,
+                                )
 
                                 img_gen_url = p_info.get("imagen_url") if p_info else ""
 
@@ -453,19 +551,32 @@ def render_inventario():
 
                         col_btn_acc, col_msg_acc = st.columns([1.8, 2.2])
                         with col_btn_acc:
-                            btn_actualizar = st.form_submit_button("🔄 Actualizar Datos y Variante", type="primary", use_container_width=True)
+                            btn_actualizar = st.form_submit_button(
+                                "🔄 Actualizar Datos y Variante", type="primary", use_container_width=True
+                            )
 
                         if btn_actualizar:
                             if not variante_encontrada:
                                 with col_msg_acc:
                                     st.error("El ID de variante seleccionado no es válido.")
+                            elif not nuevo_nombre_prod or not nuevo_nombre_prod.strip():
+                                with col_msg_acc:
+                                    st.error("El nombre del producto no puede quedar vacío.")
                             else:
                                 try:
                                     files = {}
                                     if archivo_nueva_imagen_variante is not None:
-                                        files["imagen_variante"] = (archivo_nueva_imagen_variante.name, archivo_nueva_imagen_variante.getvalue(), archivo_nueva_imagen_variante.type)
+                                        files["imagen_variante"] = (
+                                            archivo_nueva_imagen_variante.name,
+                                            archivo_nueva_imagen_variante.getvalue(),
+                                            archivo_nueva_imagen_variante.type,
+                                        )
                                     if archivo_nueva_imagen_producto is not None:
-                                        files["imagen_producto"] = (archivo_nueva_imagen_producto.name, archivo_nueva_imagen_producto.getvalue(), archivo_nueva_imagen_producto.type)
+                                        files["imagen_producto"] = (
+                                            archivo_nueva_imagen_producto.name,
+                                            archivo_nueva_imagen_producto.getvalue(),
+                                            archivo_nueva_imagen_producto.type,
+                                        )
 
                                     if edit_img_1:
                                         files["imagen_1"] = (edit_img_1.name, edit_img_1.getvalue(), edit_img_1.type)
@@ -476,14 +587,23 @@ def render_inventario():
                                     if edit_img_4:
                                         files["imagen_4"] = (edit_img_4.name, edit_img_4.getvalue(), edit_img_4.type)
                                     if edit_video_file:
-                                        files["video"] = (edit_video_file.name, edit_video_file.getvalue(), edit_video_file.type)
+                                        files["video"] = (
+                                            edit_video_file.name,
+                                            edit_video_file.getvalue(),
+                                            edit_video_file.type,
+                                        )
                                     if edit_cartilla_file:
-                                        files["cartilla"] = (edit_cartilla_file.name, edit_cartilla_file.getvalue(), edit_cartilla_file.type)
+                                        files["cartilla"] = (
+                                            edit_cartilla_file.name,
+                                            edit_cartilla_file.getvalue(),
+                                            edit_cartilla_file.type,
+                                        )
 
                                     data_payload = {
-                                        "categoria": nueva_cat,
-                                        "talla": nueva_talla,
-                                        "color": nuevo_color,
+                                        "nombre_producto": nuevo_nombre_prod.strip(),
+                                        "categoria": nueva_cat.strip(),
+                                        "talla": nueva_talla.strip(),
+                                        "color": nuevo_color.strip(),
                                         "precio": str(nuevo_precio),
                                         "descuento_porcentaje": str(nuevo_desc_var),
                                         "stock_minimo": str(nuevo_stock_min),
@@ -495,12 +615,16 @@ def render_inventario():
                                         "tipo_descuento": edit_tipo_desc,
                                     }
 
-                                    res_upd = requests.put(f"{API_URL}/variantes/{var_id_input}", data=data_payload, files=files if files else None)
+                                    res_upd = requests.put(
+                                        f"{API_URL}/variantes/{var_id_input}",
+                                        data=data_payload,
+                                        files=files if files else None,
+                                        timeout=30,
+                                    )
 
                                     if res_upd.status_code == 200:
-                                        with col_msg_acc:
-                                            st.success("✅ Variante actualizada")
                                         st.session_state["var_id_editando"] = var_id_input
+                                        st.rerun()
                                     else:
                                         with col_msg_acc:
                                             st.error(f"No se pudo actualizar: {res_upd.text}")
@@ -537,7 +661,9 @@ def render_inventario():
                                 files = {"imagen": (img_cat.name, img_cat.getvalue(), img_cat.type)}
                             data_cat = {"nombre": nombre_cat}
 
-                            res_c = requests.post(f"{API_URL}/categorias", data=data_cat, files=files if files else None)
+                            res_c = requests.post(
+                                f"{API_URL}/categorias", data=data_cat, files=files if files else None, timeout=15
+                            )
                             if res_c.status_code == 200:
                                 st.success("✅ Categoría creada exitosamente.")
                                 st.rerun()
@@ -549,7 +675,7 @@ def render_inventario():
         with col_c2:
             st.markdown("###### 📋 Categorías Existentes")
             try:
-                res_get_cat = requests.get(f"{API_URL}/categorias")
+                res_get_cat = requests.get(f"{API_URL}/categorias", timeout=10)
                 if res_get_cat.status_code == 200:
                     cats = res_get_cat.json()
                     if cats:
@@ -567,7 +693,7 @@ def render_inventario():
                             with cols_item[1]:
                                 st.write(f"**{c_nombre}** (ID: {c_id})")
                                 if st.button("🗑️ Eliminar", key=f"del_cat_{c_id}"):
-                                    res_del = requests.delete(f"{API_URL}/categorias/{c_id}")
+                                    res_del = requests.delete(f"{API_URL}/categorias/{c_id}", timeout=10)
                                     if res_del.status_code == 200:
                                         st.success("Categoría eliminada.")
                                         st.rerun()

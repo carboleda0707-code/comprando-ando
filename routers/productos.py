@@ -28,11 +28,15 @@ def generar_sku_compacto(nombre: str, talla: str, color: str) -> str:
 
 @router.get("/inventario")
 def listar_inventario(db: Session = Depends(get_db)):
-    resultados = db.query(VarianteProducto, Producto).outerjoin(Producto, VarianteProducto.producto_id == Producto.id).all()
+    resultados = (
+        db.query(VarianteProducto, Producto)
+        .outerjoin(Producto, VarianteProducto.producto_id == Producto.id)
+        .all()
+    )
     lista = []
     for v, p in resultados:
-        p_nom = p.nombre if p else f"Producto #{v.producto_id}"
-        p_cat = p.categoria if p else "GENERAL"
+        p_nom = p.nombre if p else ""
+        p_cat = p.categoria if p else ""
         p_img = p.imagen_url if p else ""
 
         prod_dict = {
@@ -49,7 +53,7 @@ def listar_inventario(db: Session = Depends(get_db)):
             "es_nuevo": bool(p.es_nuevo) if p else False,
             "en_oferta": bool(p.en_oferta) if p else False,
             "descuento_oferta": float(p.descuento_oferta or 0.0) if p else 0.0,
-            "tipo_descuento": p.tipo_descuento if p and p.tipo_descuento else "GENERAL"
+            "tipo_descuento": p.tipo_descuento if p and p.tipo_descuento else "GENERAL",
         }
         lista.append({
             "id": v.id,
@@ -59,13 +63,13 @@ def listar_inventario(db: Session = Depends(get_db)):
             "Precio ($)": float(v.precio or 0.0),
             "descuento_porcentaje": float(v.descuento_porcentaje or 0.0),
             "Stock": v.stock_actual or 0,
-            "Stock Mínimo": v.stock_minimo or 2,
-            "Stock Máximo": v.stock_maximo or 20,
+            "Stock Mínimo": v.stock_minimo or 0,
+            "Stock Máximo": v.stock_maximo or 0,
             "Fecha Creación": str(v.fecha_creacion)[:10] if v.fecha_creacion else "",
             "Última Venta": str(v.fecha_ultima_venta)[:10] if v.fecha_ultima_venta else "Sin ventas",
             **prod_dict,
             "imagen_url": v.imagen_url or p_img,
-            "producto": prod_dict
+            "producto": prod_dict,
         })
     return lista
 
@@ -90,23 +94,27 @@ async def importar_excel(file: UploadFile = File(...), db: Session = Depends(get
             if not nombre or nombre.lower() == "nan":
                 continue
 
-            cat = str(r.get("categoria", "GENERAL")).strip().upper()
-            talla = str(r.get("talla", "Única")).strip()
-            color = str(r.get("color", "Único")).strip()
+            cat = str(r.get("categoria", "")).strip().upper()
+            talla = str(r.get("talla", "")).strip()
+            color = str(r.get("color", "")).strip()
             sku_ex = str(r.get("sku", "")).strip()
 
             precio = float(r.get("precio", 0.0) or 0.0)
             stock = int(r.get("stock", 0) or 0)
-            s_min = int(r.get("stock_minimo", 2) or 2)
-            s_max = int(r.get("stock_maximo", 20) or 20)
+            s_min = int(r.get("stock_minimo", 0) or 0)
+            s_max = int(r.get("stock_maximo", 0) or 0)
             desc_var = float(r.get("descuento_porcentaje", 0.0) or 0.0)
 
-            variante = db.query(VarianteProducto).filter(VarianteProducto.sku == sku_ex).first() if sku_ex and sku_ex.lower() not in ["none", "nan", ""] else None
+            variante = (
+                db.query(VarianteProducto).filter(VarianteProducto.sku == sku_ex).first()
+                if sku_ex and sku_ex.lower() not in ["none", "nan", ""]
+                else None
+            )
 
             if not variante:
                 prod = db.query(Producto).filter(Producto.nombre.ilike(nombre)).first()
                 if not prod:
-                    prod = Producto(nombre=nombre, modelo=nombre, categoria=cat or "GENERAL", imagen_url="")
+                    prod = Producto(nombre=nombre, modelo=nombre, categoria=cat, imagen_url="")
                     db.add(prod)
                     db.commit()
                     db.refresh(prod)
@@ -126,9 +134,15 @@ async def importar_excel(file: UploadFile = File(...), db: Session = Depends(get
                     variante.descuento_porcentaje = desc_var
                 else:
                     variante = VarianteProducto(
-                        sku=sku_limpio, producto_id=prod.id, talla=talla, color=color,
-                        stock_actual=stock, precio=precio, stock_minimo=s_min, stock_maximo=s_max,
-                        descuento_porcentaje=desc_var
+                        sku=sku_limpio,
+                        producto_id=prod.id,
+                        talla=talla,
+                        color=color,
+                        stock_actual=stock,
+                        precio=precio,
+                        stock_minimo=s_min,
+                        stock_maximo=s_max,
+                        descuento_porcentaje=desc_var,
                     )
                     db.add(variante)
             else:
@@ -150,13 +164,14 @@ async def importar_excel(file: UploadFile = File(...), db: Session = Depends(get
 @router.put("/variantes/{var_id}")
 async def actualizar_variante(
     var_id: int,
+    nombre_producto: Optional[str] = Form(None),
     categoria: str = Form(...),
     talla: str = Form(...),
     color: str = Form(...),
     precio: float = Form(...),
     descuento_porcentaje: float = Form(0.0),
-    stock_minimo: int = Form(2),
-    stock_maximo: int = Form(20),
+    stock_minimo: int = Form(0),
+    stock_maximo: int = Form(0),
     en_liquidacion: bool = Form(False),
     es_nuevo: bool = Form(False),
     en_oferta: bool = Form(False),
@@ -171,7 +186,7 @@ async def actualizar_variante(
     imagen_4: Optional[UploadFile] = File(None),
     video: Optional[UploadFile] = File(None),
     cartilla: Optional[UploadFile] = File(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     v = db.query(VarianteProducto).filter(VarianteProducto.id == var_id).first()
     if not v:
@@ -197,6 +212,10 @@ async def actualizar_variante(
             v.imagen_url = img_v_url
 
     if v.producto:
+        if nombre_producto and nombre_producto.strip():
+            v.producto.nombre = nombre_producto.strip()
+            v.producto.modelo = nombre_producto.strip()
+
         v.sku = generar_sku_compacto(v.producto.nombre, v.talla, v.color)
         v.producto.categoria = categoria.strip()
         v.producto.en_liquidacion = en_liquidacion
@@ -225,7 +244,9 @@ async def actualizar_variante(
             v.producto.cartilla_url = await subir_archivo_a_nube(cartilla, folder=f"{_carpeta_base_r2}/productos/cartillas")
 
         if tipo_descuento == "GENERAL" or (not en_oferta and not en_liquidacion):
-            db.query(VarianteProducto).filter(VarianteProducto.producto_id == v.producto.id).update({"descuento_porcentaje": 0.0})
+            db.query(VarianteProducto).filter(VarianteProducto.producto_id == v.producto.id).update({
+                "descuento_porcentaje": 0.0
+            })
 
     db.commit()
     return {"status": "success", "message": f"Variante ID {var_id} actualizada correctamente."}
@@ -235,7 +256,7 @@ async def actualizar_variante(
 async def crear_o_actualizar_producto(
     nombre: str = Form(...),
     modelo: Optional[str] = Form(None),
-    categoria: str = Form("GENERAL"),
+    categoria: str = Form(""),
     en_liquidacion: bool = Form(False),
     es_nuevo: bool = Form(False),
     en_oferta: bool = Form(False),
@@ -249,7 +270,7 @@ async def crear_o_actualizar_producto(
     imagen_4: Optional[UploadFile] = File(None),
     video: Optional[UploadFile] = File(None),
     cartilla: Optional[UploadFile] = File(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     try:
         prod = db.query(Producto).filter(Producto.nombre == nombre).first()
@@ -282,13 +303,20 @@ async def crear_o_actualizar_producto(
         if prod:
             prod.modelo = modelo or nombre
             prod.categoria = categoria or prod.categoria
-            if img_rel: prod.imagen_url = img_rel
-            if i1_url: prod.imagen_1 = i1_url
-            if i2_url: prod.imagen_2 = i2_url
-            if i3_url: prod.imagen_3 = i3_url
-            if i4_url: prod.imagen_4 = i4_url
-            if vid_url: prod.video_url = vid_url
-            if cart_url: prod.cartilla_url = cart_url
+            if img_rel:
+                prod.imagen_url = img_rel
+            if i1_url:
+                prod.imagen_1 = i1_url
+            if i2_url:
+                prod.imagen_2 = i2_url
+            if i3_url:
+                prod.imagen_3 = i3_url
+            if i4_url:
+                prod.imagen_4 = i4_url
+            if vid_url:
+                prod.video_url = vid_url
+            if cart_url:
+                prod.cartilla_url = cart_url
             prod.en_liquidacion = en_liquidacion
             prod.es_nuevo = es_nuevo
             prod.en_oferta = en_oferta
@@ -298,7 +326,7 @@ async def crear_o_actualizar_producto(
             prod = Producto(
                 nombre=nombre,
                 modelo=modelo or nombre,
-                categoria=categoria or "GENERAL",
+                categoria=categoria,
                 imagen_url=img_rel,
                 imagen_1=i1_url,
                 imagen_2=i2_url,
@@ -310,7 +338,7 @@ async def crear_o_actualizar_producto(
                 es_nuevo=es_nuevo,
                 en_oferta=en_oferta,
                 descuento_oferta=val_desc_oferta,
-                tipo_descuento=tipo_descuento
+                tipo_descuento=tipo_descuento,
             )
             db.add(prod)
             db.commit()
@@ -324,8 +352,8 @@ async def crear_o_actualizar_producto(
             c_val = str(v_data.get("color", "")).strip()
             s_val = int(v_data.get("stock_actual", 0))
             p_val = float(v_data.get("precio", 0.0))
-            s_min = int(v_data.get("stock_minimo", 2))
-            s_max = int(v_data.get("stock_maximo", 20))
+            s_min = int(v_data.get("stock_minimo", 0) or 0)
+            s_max = int(v_data.get("stock_maximo", 0) or 0)
             v_img = str(v_data.get("imagen_url", "")).strip()
 
             if tipo_descuento == "GENERAL" or (not en_oferta and not en_liquidacion):
@@ -356,18 +384,20 @@ async def crear_o_actualizar_producto(
                 if v_img:
                     existe.imagen_url = v_img
             else:
-                db.add(VarianteProducto(
-                    sku=sku,
-                    producto_id=prod.id,
-                    talla=t_val,
-                    color=c_val,
-                    stock_actual=s_val,
-                    precio=p_val,
-                    descuento_porcentaje=desc_var,
-                    stock_minimo=s_min,
-                    stock_maximo=s_max,
-                    imagen_url=v_img or None
-                ))
+                db.add(
+                    VarianteProducto(
+                        sku=sku,
+                        producto_id=prod.id,
+                        talla=t_val,
+                        color=c_val,
+                        stock_actual=s_val,
+                        precio=p_val,
+                        descuento_porcentaje=desc_var,
+                        stock_minimo=s_min,
+                        stock_maximo=s_max,
+                        imagen_url=v_img or None,
+                    )
+                )
         db.commit()
         return {"status": "success", "message": f"Producto '{nombre}' y sus variantes guardados exitosamente."}
     except Exception as e:
