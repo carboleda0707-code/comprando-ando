@@ -27,9 +27,9 @@ def render_reporte_ventas():
             
             # --- FILTRADO ESTRICTO DE VENTAS REALES ---
             ventas = [
-                f for f in facturas 
+                f for f in facturas
                 if (f.get('tipo_factura') == 'VENTA' or str(f.get('tipo_factura', '')).startswith('VENTA WEB'))
-                and str(f.get('estado_despacho', '')).upper() != 'POR APROBAR'
+                and str(f.get('estado_despacho', '')).upper() not in ('POR APROBAR', 'RECHAZADO')
             ]
             
             # Mapear información del inventario (Nombre, Talla, Color) por SKU
