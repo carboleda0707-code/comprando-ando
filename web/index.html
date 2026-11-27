@@ -309,7 +309,7 @@
     </div>
 </div>
 
-<!-- MODAL CHECKOUT CON LAS OPCIONES Y CHECKBOX LOPDP -->
+<!-- MODAL CHECKOUT (VISITANTES Y CLIENTES FRECUENTES) -->
 <div id="modalWhatsAppCheckout" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); align-items:center; justify-content:center;">
     <div style="background:#141417; color:#f5f5f5; border:1px solid #262626; padding:25px; border-radius:14px; width:90%; max-width:500px; max-height:90vh; overflow-y:auto; box-shadow: 0 4px 25px rgba(0,0,0,0.6);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
@@ -438,7 +438,7 @@
     </div>
 </div>
 
-<!-- MODAL DE AUTENTICACIÓN -->
+<!-- MODAL DE AUTENTICACIÓN (CLIENTES FRECUENTES / SUBDISTRIBUIDORES) -->
 <div id="modal-auth" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
     <div class="bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto no-scrollbar">
         <button onclick="cerrarModalAuth()" class="absolute top-4 right-4 text-neutral-400 hover:text-white text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
@@ -450,13 +450,13 @@
         <div id="form-login-container">
             <form onsubmit="ejecutarLogin(event)" class="space-y-3">
                 <div>
-                    <label class="text-xs font-bold text-neutral-300 block mb-1">Correo Electrónico</label>
-                    <input type="email" id="login-correo" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-3 border border-neutral-800 outline-none focus:border-orange-500">
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Correo Electrónico o RUC / Cédula</label>
+                    <input type="text" id="login-correo" required autocomplete="username" placeholder="correo@ejemplo.com o 0999999999" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-3 border border-neutral-800 outline-none focus:border-orange-500">
                 </div>
                 <div>
                     <label class="text-xs font-bold text-neutral-300 block mb-1">Contraseña</label>
                     <div class="relative">
-                        <input type="password" id="login-password" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-3 pr-10 border border-neutral-800 outline-none focus:border-orange-500">
+                        <input type="password" id="login-password" required autocomplete="current-password" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-3 pr-10 border border-neutral-800 outline-none focus:border-orange-500">
                         <button type="button" onclick="toggleVisibilidadPassword('login-password', 'ico-login-eye')" class="absolute right-3 top-3 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-login-eye"></i></button>
                     </div>
                 </div>
@@ -466,18 +466,50 @@
 
         <div id="form-registro-container" class="hidden">
             <form onsubmit="ejecutarRegistro(event)" class="space-y-3">
-                <div><label class="text-xs font-bold text-neutral-300 block mb-1">Nombre Completo</label><input type="text" id="reg-nombre" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500"></div>
-                <div><label class="text-xs font-bold text-neutral-300 block mb-1">Correo Electrónico</label><input type="email" id="reg-correo" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500"></div>
                 <div>
-                    <label class="text-xs font-bold text-neutral-300 block mb-1">Contraseña</label>
-                    <div class="relative"><input type="password" id="reg-password" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 pr-10 border border-neutral-800 outline-none focus:border-orange-500"><button type="button" onclick="toggleVisibilidadPassword('reg-password', 'ico-reg-eye')" class="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-reg-eye"></i></button></div>
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Nombre Completo o Razón Social</label>
+                    <input type="text" id="reg-nombre" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-xs font-bold text-neutral-300 block mb-1">RUC o Cédula</label>
+                        <input type="text" id="reg-ruc" maxlength="20" placeholder="Opcional" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-neutral-300 block mb-1">Ciudad</label>
+                        <input type="text" id="reg-ciudad" maxlength="100" placeholder="Ej. Guayaquil" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Correo Electrónico</label>
+                    <input type="email" id="reg-correo" required autocomplete="email" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Contraseña Segura</label>
+                    <div class="relative">
+                        <input type="password" id="reg-password" required minlength="8" autocomplete="new-password"
+                               title="Mínimo 8 caracteres, incluyendo mayúscula, minúscula, número y un carácter especial."
+                               class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 pr-10 border border-neutral-800 outline-none focus:border-orange-500">
+                        <button type="button" onclick="toggleVisibilidadPassword('reg-password', 'ico-reg-eye')" class="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-reg-eye"></i></button>
+                    </div>
+                    <p class="text-[10px] text-neutral-400 mt-1">Mín. 8 caracteres: mayúscula, minúscula, número y carácter especial (ej: !@#$%*).</p>
                 </div>
                 <div>
                     <label class="text-xs font-bold text-neutral-300 block mb-1">Confirmar Contraseña</label>
-                    <div class="relative"><input type="password" id="reg-password-confirm" required class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 pr-10 border border-neutral-800 outline-none focus:border-orange-500"><button type="button" onclick="toggleVisibilidadPassword('reg-password-confirm', 'ico-reg-confirm-eye')" class="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-reg-confirm-eye"></i></button></div>
+                    <div class="relative">
+                        <input type="password" id="reg-password-confirm" required minlength="8" autocomplete="new-password"
+                               class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 pr-10 border border-neutral-800 outline-none focus:border-orange-500">
+                        <button type="button" onclick="toggleVisibilidadPassword('reg-password-confirm', 'ico-reg-confirm-eye')" class="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-reg-confirm-eye"></i></button>
+                    </div>
                 </div>
-                <div><label class="text-xs font-bold text-neutral-300 block mb-1">Teléfono / WhatsApp</label><input type="text" id="reg-telefono" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500"></div>
-                <div><label class="text-xs font-bold text-neutral-300 block mb-1">Dirección de Envío</label><input type="text" id="reg-direccion" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500"></div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Teléfono / WhatsApp</label>
+                    <input type="text" id="reg-telefono" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-300 block mb-1">Dirección de Envío</label>
+                    <input type="text" id="reg-direccion" class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 border border-neutral-800 outline-none focus:border-orange-500">
+                </div>
                 <button type="submit" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs py-3 rounded-xl shadow-md transition cursor-pointer">Crear Cuenta</button>
             </form>
         </div>
@@ -486,15 +518,37 @@
 
 <!-- MODAL DE PERFIL -->
 <div id="modal-perfil" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl p-6 relative max-h-[85vh] flex flex-col">
+    <div class="bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl p-6 relative max-h-[88vh] flex flex-col">
         <button onclick="cerrarModalPerfil()" class="absolute top-4 right-4 text-neutral-400 hover:text-white text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         <div class="flex items-center gap-3 pb-4 border-b border-neutral-800 mb-4">
             <div class="w-12 h-12 bg-orange-600/20 border border-orange-500/40 rounded-full flex items-center justify-center text-orange-400 font-extrabold text-lg" id="perfil-inicial">U</div>
             <div>
                 <h3 class="text-base font-extrabold text-white" id="perfil-nombre">Nombre de Usuario</h3>
                 <p class="text-xs text-neutral-400" id="perfil-correo"></p>
+                <p class="text-[11px] font-bold text-sky-400 mt-0.5" id="perfil-estado-mayorista">Tarifa Regular</p>
             </div>
         </div>
+
+        <!-- PROGRAMA MAYORISTA: SOLICITAR Y ACTIVAR CÓDIGO -->
+        <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5 mb-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-orange-400 uppercase tracking-wider">🏷️ Cuenta Mayorista / Código</h4>
+                <button type="button" onclick="solicitarCodigoMayorista()" id="btn-solicitar-mayorista"
+                    class="bg-neutral-800 hover:bg-orange-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                    Solicitar Código
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="input-codigo-mayorista" placeholder="Ingresa tu código aprobado (ej: MAY-001)"
+                    class="flex-1 bg-neutral-900 text-white text-xs rounded-xl px-3 py-2 border border-neutral-800 outline-none focus:border-orange-500 uppercase">
+                <button type="button" onclick="activarCodigoMayorista()" id="btn-activar-mayorista"
+                    class="bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                    Activar
+                </button>
+            </div>
+            <p id="mensaje-mayorista-perfil" class="text-[11px] text-neutral-400 hidden"></p>
+        </div>
+
         <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider mb-3">📦 Mis Pedidos y Compras Anteriores</h4>
         <div id="historial-pedidos-container" class="space-y-3 overflow-y-auto no-scrollbar flex-1 pr-1">
             <div class="text-center py-8 text-neutral-400 text-xs">Cargando tus pedidos...</div>
@@ -517,14 +571,23 @@
                 alert("Tu carrito está vacío.");
                 return;
             }
-            const usuarioStr = localStorage.getItem('usuario_tienda') || localStorage.getItem('usuario_fajas');
+            const usuarioStr = localStorage.getItem('usuario_tienda');
             if (usuarioStr) {
                 try {
                     const usuario = JSON.parse(usuarioStr);
                     if (usuario) {
-                        if (document.getElementById('wapp_nombre') && usuario.nombre) document.getElementById('wapp_nombre').value = usuario.nombre;
+                        if (document.getElementById('wapp_ruc') && usuario.ruc_cedula && !String(usuario.ruc_cedula).startsWith('WEB-')) {
+                            document.getElementById('wapp_ruc').value = usuario.ruc_cedula;
+                        }
+                        if (document.getElementById('wapp_nombre') && usuario.nombre) {
+                            document.getElementById('wapp_nombre').value = usuario.nombre;
+                            if (document.getElementById('wapp_razon') && !document.getElementById('wapp_razon').value) {
+                                document.getElementById('wapp_razon').value = usuario.nombre;
+                            }
+                        }
                         if (document.getElementById('wapp_telefono') && usuario.telefono) document.getElementById('wapp_telefono').value = usuario.telefono;
                         if (document.getElementById('wapp_correo') && usuario.correo) document.getElementById('wapp_correo').value = usuario.correo;
+                        if (document.getElementById('wapp_ciudad') && usuario.ciudad) document.getElementById('wapp_ciudad').value = usuario.ciudad;
                         if (document.getElementById('wapp_direccion') && usuario.direccion) document.getElementById('wapp_direccion').value = usuario.direccion;
                     }
                 } catch (err) { console.error(err); }

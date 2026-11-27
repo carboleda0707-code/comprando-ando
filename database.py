@@ -83,6 +83,9 @@ class Cliente(Base):
     cliente_web = Column(Boolean, default=False)
     tipo_precio = Column(String(50), default="REGULAR")
     descuento_porcentaje = Column(Float, default=0.0)
+    estatus_mayorista = Column(String(30), default="PENDIENTE")
+    codigo_mayorista = Column(String(40), unique=True, index=True, nullable=True)
+    fecha_alta_mayorista = Column(DateTime, nullable=True)
 
     facturas = relationship("Factura", back_populates="cliente")
 
@@ -250,6 +253,13 @@ def get_db():
 
 def asegurar_columnas_logistica():
     with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS ciudad VARCHAR(100);"))
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS tipo_precio VARCHAR(50) DEFAULT 'REGULAR';"))
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS descuento_porcentaje FLOAT DEFAULT 0.0;"))
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS estatus_mayorista VARCHAR(30) DEFAULT 'PENDIENTE';"))
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS codigo_mayorista VARCHAR(40);"))
+        conn.execute(text("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS fecha_alta_mayorista TIMESTAMP;"))
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_clientes_codigo_mayorista ON clientes (codigo_mayorista) WHERE codigo_mayorista IS NOT NULL;"))
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS imagen_1 TEXT;"))
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS imagen_2 TEXT;"))
         conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS imagen_3 TEXT;"))

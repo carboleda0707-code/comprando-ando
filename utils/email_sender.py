@@ -1,14 +1,14 @@
-import os
 import base64
+import os
 import requests
 from config import (
-    NOMBRE_EMPRESA,
-    DIRECCION_EMPRESA,
-    BREVO_VENTAS_API_KEY,
     BREVO_CLIENTES_API_KEY,
-    EMAIL_VENTAS_ORIGEN,
-    EMAIL_DESTINO_VENTAS,
+    BREVO_VENTAS_API_KEY,
+    DIRECCION_EMPRESA,
     EMAIL_CLIENTES_ORIGEN,
+    EMAIL_DESTINO_VENTAS,
+    EMAIL_VENTAS_ORIGEN,
+    NOMBRE_EMPRESA,
 )
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
@@ -145,4 +145,65 @@ def enviar_correo_pago_aprobado(correo_cliente: str, nombre_cliente: str, pedido
             return False
     except Exception as e:
         print(f"❌ Error de conexión al enviar correo al cliente: {e}")
+        return False
+
+
+def enviar_correo_orden_rechazada(
+    correo_cliente: str,
+    nombre_cliente: str,
+    pedido_id: str,
+    motivo: str = "",
+):
+    """
+    CUENTA B (Brevo): Notificación al cliente cuando se rechaza su orden de compra.
+    """
+    api_key = (BREVO_CLIENTES_API_KEY or os.getenv("BREVO_CLIENTES_API_KEY", "")).strip()
+    remitente = (EMAIL_CLIENTES_ORIGEN or os.getenv("EMAIL_CLIENTES_ORIGEN", "")).strip()
+
+    if not api_key:
+        print("⚠️ Advertencia: BREVO_CLIENTES_API_KEY no está configurada.")
+        return False
+
+    if not remitente:
+        print("⚠️ Advertencia: EMAIL_CLIENTES_ORIGEN no está configurado.")
+        return False
+
+    if not correo_cliente or "@" not in correo_cliente:
+        print("⚠️ El cliente no tiene un correo válido registrado para notificar rechazo.")
+        return False
+
+    motivo_limpio = (motivo or "Comprobante incorrecto o no corresponde a la orden").strip()
+
+    payload = {
+        "sender": {"email": remitente, "name": NOMBRE_EMPRESA},
+        "to": [{"email": correo_cliente}],
+        "subject": f"Observación en tu pedido #{pedido_id} - {NOMBRE_EMPRESA}",
+        "htmlContent": f"""
+            <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+                <h2 style="color: #dc2626; text-align: center;">Hola {nombre_cliente}, tu pedido #{pedido_id} no fue aprobado</h2>
+                <p>Revisamos tu orden <b>#{pedido_id}</b> y no pudimos aprobarla en este momento.</p>
+                <p><strong>Motivo:</strong> {motivo_limpio}</p>
+                <p>Si deseas realizar una nueva compra o aclarar el comprobante, comunícate con nosotros por nuestros canales oficiales.</p>
+                <hr style="border: 0; border-top: 1px solid #eee; margin-top: 20px;">
+                <p style="font-size: 11px; color: #888; text-align: center;">Mensaje automático enviado desde la plataforma de {NOMBRE_EMPRESA}.</p>
+            </div>
+        """,
+    }
+
+    headers = {
+        "accept": "application/json",
+        "api-key": api_key,
+        "content-type": "application/json",
+    }
+
+    try:
+        response = requests.post(BREVO_API_URL, json=payload, headers=headers, timeout=15)
+        if response.status_code == 201:
+            print(f"✅ ¡Correo de orden rechazada enviado exitosamente al cliente {correo_cliente} vía Brevo B!")
+            return True
+        else:
+            print(f"❌ Error Brevo Clientes (rechazo): {response.text}")
+            return False
+    except Exception as e:
+        print(f"❌ Error de conexión al enviar correo de rechazo al cliente: {e}")
         return False

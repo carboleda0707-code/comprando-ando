@@ -1,25 +1,25 @@
-from dotenv import load_dotenv
-load_dotenv()
-
 import os
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+
+load_dotenv()
 
 from config import NOMBRE_EMPRESA, STREAMLIT_PANEL_URL
 from routers import (
-    clientes,
-    proveedores,
-    productos,
-    compras,
-    ventas,
-    reportes,
-    web_publica,
-    auth_web,
-    logistica,
     acumulativo,
+    auth_web,
+    clientes,
     cobranzas,
+    compras,
+    logistica,
+    productos,
+    proveedores,
+    reportes,
+    ventas,
+    web_publica,
 )
 
 app = FastAPI(
@@ -37,7 +37,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- REDIRECCIONES DE CONVENIENCIA ---
+
+# --- REDIRECCIONES Y CONFIGURACIÓN BASE ---
 @app.get("/")
 def home():
     return RedirectResponse(url="/web/index.html")
@@ -48,6 +49,28 @@ def home():
 def redirigir_admin():
     panel_url = STREAMLIT_PANEL_URL or os.getenv("STREAMLIT_PANEL_URL", "http://localhost:8501")
     return RedirectResponse(url=panel_url)
+
+
+@app.get("/config/empresa")
+def config_empresa_fallback():
+    """Fallback de configuración pública si no está sobrescrito por web_publica."""
+    r2_url = (os.getenv("R2_PUBLIC_URL") or os.getenv("CLOUDFLARE_R2_PUBLIC_URL") or "").strip()
+    whatsapp = (os.getenv("TELEFONO_WHATSAPP") or os.getenv("WHATSAPP_NUMERO") or "").strip()
+    return JSONResponse(
+        {
+            "nombre": NOMBRE_EMPRESA,
+            "r2_public_url": r2_url,
+            "telefono_whatsapp": whatsapp,
+            "direccion": os.getenv("EMPRESA_DIRECCION", ""),
+            "correo": os.getenv("EMPRESA_CORREO", ""),
+            "redes": {
+                "whatsapp": f"https://wa.me/{''.join(ch for ch in whatsapp if ch.isdigit())}" if whatsapp else "",
+                "instagram": os.getenv("RED_INSTAGRAM", ""),
+                "facebook": os.getenv("RED_FACEBOOK", ""),
+                "tiktok": os.getenv("RED_TIKTOK", ""),
+            },
+        }
+    )
 
 
 # --- ROUTERS DEL NEGOCIO ---

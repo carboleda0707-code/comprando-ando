@@ -29,9 +29,11 @@ let whatsappUrlGlobal = "";
 let esPlanAcumulativoActivo = false;
 let currentSlide = 0;
 let slideInterval = null;
+let cotizacionActivaCliente = null;
 
 document.addEventListener("DOMContentLoaded", () => {
     inicializarTienda();
+    engancharBusquedaClientePorRuc();
 });
 
 async function inicializarTienda() {
@@ -40,6 +42,7 @@ async function inicializarTienda() {
     await cargarInventario();
     irAInicio();
     actualizarBotonCuentaNav();
+    await sincronizarDescuentoClienteLogueado();
 }
 
 function iniciarHeroSlider() {
@@ -869,25 +872,102 @@ function cerrarModal() {
 function agregarAlCarrito(abrirDrawer = false) {
     const variante = obtenerVarianteActual();
     const cantAgregar = cantidadSeleccionada > 0 ? cantidadSeleccionada : 1;
-    const precioFinalUnitario = Number(variante.precio_final !== undefined ? variante.precio_final : variante.precio || 0);
+    const precioBaseUnitario = Number(variante.precio || 0);
+    const precioPromoUnitario = Number(variante.precio_final !== undefined ? variante.precio_final : precioBaseUnitario);
+    const porcentajePromo = Number(variante.descuento_porcentaje || productoSeleccionado.descuento_oferta || 0);
 
     const itemExistente = carrito.find(item => item.sku === variante.sku);
     if (itemExistente) {
         itemExistente.cantidad += cantAgregar;
     } else {
         carrito.push({
-            nombre: productoSeleccionado.nombre, sku: variante.sku, talla: tallaSeleccionada, color: colorSeleccionado,
-            precio: precioFinalUnitario, imagen_url: productoSeleccionado.imagen_url || construirSvgFallback(), categoria: productoSeleccionado.categoria, cantidad: cantAgregar
+            nombre: productoSeleccionado.nombre,
+            sku: variante.sku,
+            talla: tallaSeleccionada,
+            color: colorSeleccionado,
+            precio: precioPromoUnitario,
+            precio_base: precioBaseUnitario,
+            precio_promo: precioPromoUnitario,
+            descuento_promo_pct: porcentajePromo,
+            imagen_url: productoSeleccionado.imagen_url || construirSvgFallback(),
+            categoria: productoSeleccionado.categoria,
+            cantidad: cantAgregar
         });
     }
     cerrarModal();
     actualizarCarritoUI();
+    sincronizarDescuentoClienteLogueado();
     if (abrirDrawer) toggleCarrito();
+}
+
+function obtenerPrecioEfectivoItem(item) {
+    const base = Number(item.precio_base ?? item.precio ?? 0);
+    const promo = Number(item.precio_promo ?? item.precio ?? base);
+    const usuario = obtenerUsuarioLogueado();
+    const pctMayor = usuario ? Number(usuario.descuento_porcentaje || 0) : 0;
+
+    if (pctMayor <= 0 || base <= 0) {
+        return promo;
+    }
+
+    const precioConMayor = Number((base * (1 - pctMayor / 100)).toFixed(2));
+    return Math.min(promo, precioConMayor);
 }
 
 function calcularTotalCarrito() {
     if (!carrito || carrito.length === 0) return 0;
-    return carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
+    if (cotizacionActivaCliente && typeof cotizacionActivaCliente.total_final === "number") {
+        return cotizacionActivaCliente.total_final;
+    }
+    return carrito.reduce((sum, item) => sum + (obtenerPrecioEfectivoItem(item) * item.cantidad), 0);
+}
+
+function calcularAhorroMayoristaSobrePromo() {
+    if (!carrito || carrito.length === 0) return 0;
+    if (cotizacionActivaCliente && typeof cotizacionActivaCliente.ahorro_mayorista === "number") {
+        return cotizacionActivaCliente.ahorro_mayorista;
+    }
+    return carrito.reduce((acc, item) => {
+        const promo = Number(item.precio_promo ?? item.precio ?? 0);
+        const efectivo = obtenerPrecioEfectivoItem(item);
+        const diff = Math.max(0, promo - efectivo);
+        return acc + (diff * item.cantidad);
+    }, 0);
+}
+
+async function sincronizarDescuentoClienteLogueado() {
+    const usuario = obtenerUsuarioLogueado();
+    if (!usuario || !usuario.id || !carrito.length) {
+        cotizacionActivaCliente = null;
+        actualizarCarritoUI();
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/web/auth/calcular-carrito', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                cliente_id: usuario.id,
+                regla_descuento: "MAX_NO_ACUMULABLE",
+                items: carrito.map(i => ({
+                    sku: i.sku,
+                    cantidad: i.cantidad,
+                    precio_base: Number(i.precio_base ?? i.precio ?? 0),
+                    precio_promo: Number(i.precio_promo ?? i.precio ?? 0),
+                    descuento_promo_pct: Number(i.descuento_promo_pct || 0)
+                }))
+            })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.status === 'success') {
+            cotizacionActivaCliente = data;
+            actualizarCarritoUI();
+        }
+    } catch (e) {
+        console.warn("No se pudo sincronizar descuento mayorista:", e);
+    }
 }
 
 function togglePlanAcumulativo(activar) {
@@ -939,6 +1019,7 @@ function validarLopdpAceptado() {
 
 function limpiarEstadoYFormularioPostCompra() {
     carrito = [];
+    cotizacionActivaCliente = null;
     actualizarCarritoUI();
 
     const drawer = document.getElementById("drawer-carrito");
@@ -1198,9 +1279,31 @@ async function procesarPagoPaymentez(event) {
 function actualizarCarritoUI() {
     const fallbackSvg = construirSvgFallback();
     const count = carrito.reduce((acc, item) => acc + item.cantidad, 0);
-    const total = calcularTotalCarrito();
+    const totalFinal = calcularTotalCarrito();
+    const ahorroMayor = calcularAhorroMayoristaSobrePromo();
+
     if (document.getElementById("cart-count")) document.getElementById("cart-count").innerText = count;
-    if (document.getElementById("carrito-total")) document.getElementById("carrito-total").innerText = `$${total.toFixed(2)}`;
+    if (document.getElementById("carrito-total")) document.getElementById("carrito-total").innerText = `$${totalFinal.toFixed(2)}`;
+
+    let desgloseEl = document.getElementById("carrito-desglose-mayorista");
+    const totalEl = document.getElementById("carrito-total");
+    if (totalEl && totalEl.parentElement) {
+        if (!desgloseEl) {
+            desgloseEl = document.createElement("div");
+            desgloseEl.id = "carrito-desglose-mayorista";
+            desgloseEl.className = "text-[11px] space-y-1 text-neutral-400";
+            totalEl.parentElement.parentElement.insertBefore(desgloseEl, totalEl.parentElement);
+        }
+        if (ahorroMayor > 0) {
+            desgloseEl.innerHTML = `
+                <div class="flex justify-between text-sky-400 font-semibold"><span>Mejora por descuento mayorista (mayor valor):</span><span>-$${ahorroMayor.toFixed(2)}</span></div>
+            `;
+            desgloseEl.classList.remove("hidden");
+        } else {
+            desgloseEl.innerHTML = "";
+            desgloseEl.classList.add("hidden");
+        }
+    }
 
     if (esPlanAcumulativoActivo) calcularSaldoPendiente();
 
@@ -1211,24 +1314,34 @@ function actualizarCarritoUI() {
         return;
     }
 
-    container.innerHTML = carrito.map((item, index) => `
-        <div class="flex items-center justify-between p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
-            <div class="flex items-center gap-3">
-                <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-12 h-12 object-contain rounded-lg bg-neutral-900 p-1 border border-neutral-800">
-                <div>
-                    <h4 class="text-xs font-bold text-white line-clamp-1">${item.nombre}</h4>
-                    <p class="text-[10px] text-neutral-400">Opción: <b class="text-neutral-200">${item.talla}</b> | Variación: <b class="text-neutral-200">${item.color}</b></p>
-                    <span class="text-xs font-black text-orange-400">$${item.precio.toFixed(2)} x ${item.cantidad}</span>
+    container.innerHTML = carrito.map((item, index) => {
+        const precioEfectivo = obtenerPrecioEfectivoItem(item);
+        const precioPromo = Number(item.precio_promo ?? item.precio ?? precioEfectivo);
+        const precioHtml = precioEfectivo < precioPromo
+            ? `<div class="flex items-center gap-1.5"><span class="text-[10px] text-neutral-500 line-through">$${precioPromo.toFixed(2)}</span><span class="text-xs font-black text-orange-400">$${precioEfectivo.toFixed(2)} x ${item.cantidad}</span></div>`
+            : `<span class="text-xs font-black text-orange-400">$${precioEfectivo.toFixed(2)} x ${item.cantidad}</span>`;
+
+        return `
+            <div class="flex items-center justify-between p-3 bg-neutral-950 border border-neutral-800 rounded-xl">
+                <div class="flex items-center gap-3">
+                    <img src="${obtenerRutaImagenProducto(item.imagen_url)}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-12 h-12 object-contain rounded-lg bg-neutral-900 p-1 border border-neutral-800">
+                    <div>
+                        <h4 class="text-xs font-bold text-white line-clamp-1">${item.nombre}</h4>
+                        <p class="text-[10px] text-neutral-400">Opción: <b class="text-neutral-200">${item.talla}</b> | Variación: <b class="text-neutral-200">${item.color}</b></p>
+                        ${precioHtml}
+                    </div>
                 </div>
+                <button onclick="eliminarDelCarrito(${index})" class="text-neutral-400 hover:text-orange-500 text-xs p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
             </div>
-            <button onclick="eliminarDelCarrito(${index})" class="text-neutral-400 hover:text-orange-500 text-xs p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function eliminarDelCarrito(index) {
     carrito.splice(index, 1);
+    cotizacionActivaCliente = null;
     actualizarCarritoUI();
+    sincronizarDescuentoClienteLogueado();
 }
 
 function toggleCarrito() {
@@ -1237,14 +1350,20 @@ function toggleCarrito() {
     if (drawer.classList.contains('hidden')) {
         drawer.classList.remove('hidden');
         actualizarCarritoUI();
+        sincronizarDescuentoClienteLogueado();
     } else {
         drawer.classList.add('hidden');
     }
 }
 
 function obtenerUsuarioLogueado() {
-    const userStr = localStorage.getItem('usuario_tienda') || localStorage.getItem('usuario_fajas');
-    return userStr ? JSON.parse(userStr) : null;
+    const userStr = localStorage.getItem('usuario_tienda');
+    if (!userStr) return null;
+    try {
+        return JSON.parse(userStr);
+    } catch (e) {
+        return null;
+    }
 }
 
 function guardarUsuarioLogueado(usuarioObj) {
@@ -1255,7 +1374,7 @@ function actualizarBotonCuentaNav() {
     const usuario = obtenerUsuarioLogueado();
     const nombreNav = document.getElementById('nombre-usuario-nav');
     if (!nombreNav) return;
-    nombreNav.innerText = usuario ? usuario.nombre.split(' ')[0] : "Mi Cuenta";
+    nombreNav.innerText = usuario && usuario.nombre ? usuario.nombre.split(' ')[0] : "Mi Cuenta";
 }
 
 function gestionarClicCuenta() {
@@ -1310,7 +1429,7 @@ function toggleVisibilidadPassword(inputId, iconId) {
 
 async function ejecutarLogin(event) {
     event.preventDefault();
-    const correo = document.getElementById('login-correo').value;
+    const correo = document.getElementById('login-correo').value.trim();
     const password = document.getElementById('login-password').value;
     try {
         const res = await fetch('/api/web/auth/login', {
@@ -1323,6 +1442,7 @@ async function ejecutarLogin(event) {
             guardarUsuarioLogueado(data.cliente);
             cerrarModalAuth();
             actualizarBotonCuentaNav();
+            await sincronizarDescuentoClienteLogueado();
             alert(data.mensaje);
         } else {
             alert("Error: " + (data.detail || "Credenciales incorrectas"));
@@ -1333,6 +1453,8 @@ async function ejecutarLogin(event) {
 async function ejecutarRegistro(event) {
     event.preventDefault();
     const nombre = document.getElementById('reg-nombre').value.trim();
+    const ruc_cedula = (document.getElementById('reg-ruc')?.value || '').trim();
+    const ciudad = (document.getElementById('reg-ciudad')?.value || '').trim();
     const correo = document.getElementById('reg-correo').value.trim();
     const password = document.getElementById('reg-password').value;
     const passwordConfirm = document.getElementById('reg-password-confirm').value;
@@ -1348,15 +1470,33 @@ async function ejecutarRegistro(event) {
         const res = await fetch('/api/web/auth/registro', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nombre, correo, password, telefono, direccion })
+            body: JSON.stringify({
+                nombre,
+                ruc_cedula,
+                ciudad,
+                correo,
+                password,
+                telefono,
+                direccion,
+                tipo_precio: "REGULAR",
+                descuento_porcentaje: 0
+            })
         });
         const data = await res.json();
 
         if (res.ok && data.status === 'success') {
-            guardarUsuarioLogueado(data.cliente);
+            const clienteRegular = {
+                ...data.cliente,
+                tipo_precio: data.cliente?.tipo_precio === "MAYORISTA" && data.cliente?.codigo_mayorista
+                    ? "MAYORISTA"
+                    : "REGULAR",
+                descuento_porcentaje: data.cliente?.codigo_mayorista ? Number(data.cliente?.descuento_porcentaje || 0) : 0
+            };
+            guardarUsuarioLogueado(clienteRegular);
             cerrarModalAuth();
             actualizarBotonCuentaNav();
-            alert(data.mensaje);
+            await sincronizarDescuentoClienteLogueado();
+            alert(`${data.mensaje}\n\nSi eres cliente frecuente o mayorista, solicita tu código de mayorista para validación previa.`);
         } else {
             let msgError = "No se pudo completar el registro.";
             if (Array.isArray(data.detail)) {
@@ -1375,28 +1515,154 @@ async function ejecutarRegistro(event) {
     }
 }
 
+function mostrarMensajeMayorista(texto, esError = false) {
+    const el = document.getElementById('mensaje-mayorista-perfil');
+    if (!el) return;
+    el.innerText = texto;
+    el.className = `text-[11px] font-semibold ${esError ? 'text-orange-400' : 'text-emerald-400'}`;
+    el.classList.remove('hidden');
+}
+
+async function solicitarCodigoMayorista(datosSolicitud = null) {
+    const usuario = obtenerUsuarioLogueado();
+    const payload = datosSolicitud || {
+        cliente_id: usuario?.id || null,
+        nombre: usuario?.nombre || "",
+        correo: usuario?.correo || "",
+        telefono: usuario?.telefono || "",
+        ruc_cedula: usuario?.ruc_cedula || "",
+        ciudad: usuario?.ciudad || ""
+    };
+
+    try {
+        const res = await fetch('/api/web/auth/solicitar-mayorista', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+            const msg = data.mensaje || "Solicitud enviada. Será revisada y validada antes de asignar su código de mayorista.";
+            mostrarMensajeMayorista(msg, false);
+            alert(msg);
+            return true;
+        }
+        const errMsg = data.detail || "No se pudo enviar la solicitud.";
+        mostrarMensajeMayorista(errMsg, true);
+        alert("Error: " + errMsg);
+        return false;
+    } catch (e) {
+        mostrarMensajeMayorista("Error de conexión al enviar la solicitud de mayorista.", true);
+        alert("Error de conexión al enviar la solicitud de mayorista.");
+        return false;
+    }
+}
+
+async function activarCodigoMayorista(codigoMayorista = null) {
+    const usuario = obtenerUsuarioLogueado();
+    const inputCodigo = document.getElementById('input-codigo-mayorista');
+    const valorInput = codigoMayorista !== null && codigoMayorista !== undefined
+        ? codigoMayorista
+        : (inputCodigo ? inputCodigo.value : "");
+    const codigoLimpio = String(valorInput || "").trim().toUpperCase();
+
+    if (!codigoLimpio) {
+        mostrarMensajeMayorista("⚠️ Ingresa tu código de mayorista.", true);
+        alert("⚠️ Ingresa tu código de mayorista.");
+        return false;
+    }
+
+    try {
+        const res = await fetch('/api/web/auth/activar-codigo-mayorista', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                cliente_id: usuario?.id || null,
+                correo: usuario?.correo || null,
+                codigo_mayorista: codigoLimpio
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success' && data.cliente) {
+            guardarUsuarioLogueado(data.cliente);
+            actualizarBotonCuentaNav();
+            renderizarResumenPerfil(data.cliente);
+            await sincronizarDescuentoClienteLogueado();
+            const okMsg = data.mensaje || "Código de mayorista activado correctamente.";
+            mostrarMensajeMayorista(okMsg, false);
+            alert(okMsg);
+            return true;
+        }
+        const errMsg = data.detail || "Código inválido o pendiente de validación.";
+        mostrarMensajeMayorista(errMsg, true);
+        alert("Error: " + errMsg);
+        return false;
+    } catch (e) {
+        mostrarMensajeMayorista("Error de conexión al validar el código de mayorista.", true);
+        alert("Error de conexión al validar el código de mayorista.");
+        return false;
+    }
+}
+
+function renderizarResumenPerfil(usuario) {
+    if (!usuario) return;
+    const nombreEl = document.getElementById('perfil-nombre');
+    const perfilCorreoEl = document.getElementById('perfil-correo');
+    const estadoMayEl = document.getElementById('perfil-estado-mayorista');
+    const inicialEl = document.getElementById('perfil-inicial');
+    const inputCod = document.getElementById('input-codigo-mayorista');
+
+    const descPct = Number(usuario.descuento_porcentaje || 0);
+    const tipoPrecio = usuario.tipo_precio || "REGULAR";
+    const estatusMay = usuario.estatus_mayorista || "PENDIENTE";
+    const codMay = usuario.codigo_mayorista ? ` • Código: ${usuario.codigo_mayorista}` : "";
+
+    if (nombreEl) nombreEl.innerText = usuario.nombre || "Usuario";
+    if (perfilCorreoEl) {
+        perfilCorreoEl.innerText = descPct > 0
+            ? `${usuario.correo || ""} • ${tipoPrecio} (${descPct}% dto. mayorista)${codMay}`
+            : `${usuario.correo || ""} • ${tipoPrecio} (${estatusMay})${codMay}`;
+    }
+    if (estadoMayEl) {
+        estadoMayEl.innerText = descPct > 0
+            ? `Tarifa Mayorista Activa (${descPct}% dto.)`
+            : `Tarifa ${tipoPrecio} • Estado: ${estatusMay}`;
+    }
+    if (inicialEl && usuario.nombre) {
+        inicialEl.innerText = usuario.nombre.charAt(0).toUpperCase();
+    }
+    if (inputCod && usuario.codigo_mayorista && !inputCod.value) {
+        inputCod.value = usuario.codigo_mayorista;
+    }
+}
+
 async function abrirModalPerfil() {
     const usuario = obtenerUsuarioLogueado();
     if (!usuario) return;
-    document.getElementById('perfil-nombre').innerText = usuario.nombre;
-    document.getElementById('perfil-correo').innerText = usuario.correo;
-    document.getElementById('perfil-inicial').innerText = usuario.nombre.charAt(0).toUpperCase();
+
+    renderizarResumenPerfil(usuario);
+    const msgEl = document.getElementById('mensaje-mayorista-perfil');
+    if (msgEl) msgEl.classList.add('hidden');
     document.getElementById('modal-perfil').classList.remove('hidden');
 
     const container = document.getElementById('historial-pedidos-container');
     container.innerHTML = `<div class="text-center py-8 text-neutral-400 text-xs">Cargando tus pedidos...</div>`;
 
     try {
-        const res = await fetch(`/api/web/auth/pedidos/${usuario.id}`);
+        const params = new URLSearchParams();
+        if (usuario.correo) params.set("verificacion", usuario.correo);
+        const queryStr = params.toString() ? `?${params.toString()}` : "";
+        const res = await fetch(`/api/web/auth/pedidos/${usuario.id}${queryStr}`);
         const pedidos = await res.json();
-        if (pedidos.length === 0) {
+        if (!res.ok || !Array.isArray(pedidos) || pedidos.length === 0) {
             container.innerHTML = `<div class="text-center py-8 text-neutral-400 text-xs">Aún no tienes compras registradas.</div>`;
             return;
         }
         container.innerHTML = pedidos.map(p => `
             <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs space-y-1">
-                <div class="flex justify-between font-bold text-white"><span>Factura #${p.numero_factura}</span><span class="text-orange-400">$${p.total.toFixed(2)}</span></div>
+                <div class="flex justify-between font-bold text-white"><span>Factura #${p.numero_factura}</span><span class="text-orange-400">$${Number(p.total || 0).toFixed(2)}</span></div>
                 <div class="flex justify-between text-neutral-400 text-[11px]"><span>Fecha: ${p.fecha}</span><span class="font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded">${p.estado_despacho}</span></div>
+                ${p.es_plan_acumulativo ? `<div class="text-[11px] text-amber-400 font-bold">Plan Acumulativo (${p.estado_acumulativo}) — Saldo pendiente: $${Number(p.saldo_pendiente || 0).toFixed(2)}</div>` : ''}
                 <div class="pt-1 border-t border-neutral-800 text-[11px] flex justify-between text-neutral-300"><span>Courier: <b>${p.courier}</b></span><span>Guía: <b>${p.numero_guia}</b></span></div>
             </div>
         `).join('');
@@ -1410,39 +1676,39 @@ function cerrarModalPerfil() {
 
 function cerrarSesion() {
     localStorage.removeItem('usuario_tienda');
-    localStorage.removeItem('usuario_fajas');
+    cotizacionActivaCliente = null;
     cerrarModalPerfil();
     actualizarBotonCuentaNav();
+    actualizarCarritoUI();
     alert("Has cerrado sesión.");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function engancharBusquedaClientePorRuc() {
     const inputRuc = document.getElementById('wapp_ruc') || document.getElementById('ruccedula') || document.getElementById('ruc');
+    if (!inputRuc) return;
 
-    if (inputRuc) {
-        inputRuc.addEventListener('blur', async function() {
-            const rucCedula = this.value.trim();
-            if (rucCedula.length < 10) return;
+    inputRuc.addEventListener('blur', async function() {
+        const rucCedula = this.value.trim();
+        if (rucCedula.length < 6) return;
 
-            try {
-                const response = await fetch(`/api/web/cliente/buscar/${rucCedula}`);
-                const data = await response.json();
+        try {
+            const response = await fetch(`/api/web/cliente/buscar/${rucCedula}`);
+            const data = await response.json();
 
-                if (data.encontrado) {
-                    setCampoFormulario(['wapp_nombre', 'nombre', 'razon_social'], data.nombre);
-                    setCampoFormulario(['wapp_telefono', 'telefono'], data.telefono);
-                    setCampoFormulario(['wapp_correo', 'correo'], data.correo);
-                    setCampoFormulario(['wapp_provincia', 'provincia'], data.provincia);
-                    setCampoFormulario(['wapp_ciudad', 'ciudad'], data.ciudad);
-                    setCampoFormulario(['wapp_direccion', 'direccion'], data.direccion);
-                    setCampoFormulario(['wapp_referencia', 'referencia'], data.referencia);
-                }
-            } catch (error) {
-                console.error("Error al consultar el cliente:", error);
+            if (data.encontrado) {
+                setCampoFormulario(['wapp_nombre', 'nombre', 'razon_social'], data.nombre);
+                setCampoFormulario(['wapp_telefono', 'telefono'], data.telefono);
+                setCampoFormulario(['wapp_correo', 'correo'], data.correo);
+                setCampoFormulario(['wapp_provincia', 'provincia'], data.provincia);
+                setCampoFormulario(['wapp_ciudad', 'ciudad'], data.ciudad);
+                setCampoFormulario(['wapp_direccion', 'direccion'], data.direccion);
+                setCampoFormulario(['wapp_referencia', 'referencia'], data.referencia);
             }
-        });
-    }
-});
+        } catch (error) {
+            console.error("Error al consultar el cliente:", error);
+        }
+    });
+}
 
 function setCampoFormulario(selectors, valor) {
     for (const sel of selectors) {

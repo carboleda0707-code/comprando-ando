@@ -1,12 +1,14 @@
-import streamlit as st
-import requests
 import os
 import socket
 import pandas as pd
+import requests
+import streamlit as st
 from dotenv import load_dotenv
 from config import API_BASE_URL
 
 load_dotenv()
+
+ESTATUS_MAYORISTA_OPCIONES = ["PENDIENTE", "ACTIVO", "SUSPENDIDO", "RECHAZADO"]
 
 
 def _resolver_api_base() -> str:
@@ -37,7 +39,10 @@ API_URL = f"{API_BASE}/api" if (API_BASE and not API_BASE.endswith("/api")) else
 
 
 def render_clientes():
-    st.markdown("<p style='color: #f97316; font-weight: 800; font-size: 1.05rem;'>👥 Gestión de Datos de Clientes</p>", unsafe_allow_html=True)
+    st.markdown(
+        "<p style='color: #f97316; font-weight: 800; font-size: 1.05rem;'>👥 Gestión de Datos de Clientes y Mayoristas</p>",
+        unsafe_allow_html=True,
+    )
 
     accion = st.radio(
         "Acción:",
@@ -48,7 +53,7 @@ def render_clientes():
     st.markdown("")
 
     if accion == "Registrar Nuevo Cliente":
-        st.markdown("<p style='color: #f97316; font-weight: 700;'>➕ Registro de Nuevo Cliente</p>", unsafe_allow_html=True)
+        st.markdown("<p style='color: #f97316; font-weight: 700;'>➕ Registro de Nuevo Cliente / Mayorista</p>", unsafe_allow_html=True)
 
         with st.form("form_crear_cliente", clear_on_submit=True):
             col1, col2, col3 = st.columns(3)
@@ -62,12 +67,16 @@ def render_clientes():
                 m_correo = st.text_input("Correo Electrónico", placeholder="Ej: cliente@dominio.com").strip()
                 m_dir = st.text_input("Dirección Fiscal / Entrega", placeholder="Ej: Av. Principal y Calle 1").strip()
 
-            st.markdown("##### 🏷️ Configuración Comercial de Tarifa")
-            col_c1, col_c2 = st.columns(2)
+            st.markdown("##### 🏷️ Estatus Mayorista y Acceso Web")
+            col_c1, col_c2, col_c3, col_c4 = st.columns(4)
             with col_c1:
-                m_tipo_precio = st.selectbox("Categoría de Tarifa", ["REGULAR", "MAYORISTA", "VIP"])
+                m_estatus = st.selectbox("Estatus Mayorista", ESTATUS_MAYORISTA_OPCIONES, index=0)
             with col_c2:
-                m_descuento = st.number_input("Descuento Fijo (%)", min_value=0.0, max_value=50.0, value=0.0, step=0.5)
+                m_codigo = st.text_input("Código Mayorista", placeholder="Ej: MAY-001").strip()
+            with col_c3:
+                m_descuento = st.number_input("Descuento Mayorista (%)", min_value=0.0, max_value=90.0, value=0.0, step=0.5)
+            with col_c4:
+                m_password = st.text_input("Clave Acceso Web", type="password", placeholder="Opcional / autogenera").strip()
 
             btn_guardar = st.form_submit_button("💾 Guardar Cliente", type="primary", use_container_width=True)
 
@@ -77,25 +86,39 @@ def render_clientes():
                         "ruc_cedula": m_ruc,
                         "nombre": m_nom,
                         "ciudad": m_ciudad,
-                        "telefono": m_telf if m_telf else "",
-                        "correo": m_correo if m_correo else "",
-                        "direccion": m_dir if m_dir else "",
-                        "tipo_precio": m_tipo_precio,
+                        "telefono": m_telf,
+                        "correo": m_correo,
+                        "direccion": m_dir,
+                        "estatus_mayorista": m_estatus,
+                        "codigo_mayorista": m_codigo if m_codigo else None,
                         "descuento_porcentaje": float(m_descuento),
+                        "password": m_password if m_password else None,
                     }
                     res_post = requests.post(f"{API_URL}/clientes", json=payload)
                     if res_post.status_code in (200, 201):
+                        data_res = res_post.json()
                         st.success("✅ Cliente registrado correctamente.")
+                        if data_res.get("codigo_mayorista"):
+                            st.info(f"Código asignado: **{data_res['codigo_mayorista']}** | Estatus: **{data_res.get('estatus_mayorista')}**")
+                        if data_res.get("clave_temporal"):
+                            st.warning(f"Clave temporal generada: `{data_res['clave_temporal']}` (cópiala y entrégala al cliente)")
                     else:
                         st.error(f"Error al registrar: {res_post.text}")
                 else:
                     st.warning("Debe completar al menos el RUC/Cédula, el Nombre y la Ciudad.")
 
     elif accion == "Consultar y Modificar Clientes":
-        st.markdown("<p style='color: #f97316; font-weight: 700;'>📋 Consulta y Actualización de Clientes</p>", unsafe_allow_html=True)
+        st.markdown("<p style='color: #f97316; font-weight: 700;'>📋 Consulta, Estatus y Actualización de Clientes</p>", unsafe_allow_html=True)
 
         try:
-            res = requests.get(f"{API_URL}/clientes")
+            filtro_estatus = st.selectbox(
+                "Filtrar por Estatus Mayorista:",
+                ["TODOS"] + ESTATUS_MAYORISTA_OPCIONES,
+                index=0,
+            )
+            params = {"estatus_mayorista": filtro_estatus} if filtro_estatus != "TODOS" else {}
+            res = requests.get(f"{API_URL}/clientes", params=params)
+
             if res.status_code == 200:
                 clientes_data = res.json()
                 if clientes_data:
@@ -110,6 +133,8 @@ def render_clientes():
                             "Correo": c.get("correo", "") or "",
                             "Ciudad": c.get("ciudad", "") or "",
                             "Teléfono": c.get("telefono", "") or "",
+                            "Estatus": c.get("estatus_mayorista", "PENDIENTE"),
+                            "Código": c.get("codigo_mayorista", "") or "",
                             "Tarifa": c.get("tipo_precio", "REGULAR"),
                             "Desc. (%)": f"{c.get('descuento_porcentaje', 0.0)}%",
                             "Dirección": c.get("direccion", "") or "",
@@ -117,10 +142,13 @@ def render_clientes():
 
                     df_clientes = pd.DataFrame(data_tabla)
 
-                    filtro_busqueda = st.text_input("🔍 Buscar por RUC o Nombre:", placeholder="Escribe para filtrar...")
+                    filtro_busqueda = st.text_input("🔍 Buscar por RUC, Nombre o Código:", placeholder="Escribe para filtrar...")
                     if filtro_busqueda:
-                        mask = df_clientes["RUC / Cédula"].str.contains(filtro_busqueda, case=False, na=False) | \
-                               df_clientes["Nombre"].str.contains(filtro_busqueda, case=False, na=False)
+                        mask = (
+                            df_clientes["RUC / Cédula"].str.contains(filtro_busqueda, case=False, na=False)
+                            | df_clientes["Nombre"].str.contains(filtro_busqueda, case=False, na=False)
+                            | df_clientes["Código"].str.contains(filtro_busqueda, case=False, na=False)
+                        )
                         df_filtrado = df_clientes[mask]
                     else:
                         df_filtrado = df_clientes
@@ -128,7 +156,7 @@ def render_clientes():
                     st.dataframe(df_filtrado, use_container_width=True)
 
                     st.markdown("")
-                    st.markdown("##### 🛠️ Modificar o Eliminar Cliente por ID")
+                    st.markdown("##### 🛠️ Modificar Estatus, Datos o Eliminar Cliente por ID")
 
                     c_id_input = st.number_input("ID del Cliente a Editar", min_value=1, step=1, key="select_cliente_id")
                     cli_encontrado = mapa_clientes.get(c_id_input)
@@ -139,7 +167,8 @@ def render_clientes():
                     val_telf = str(cli_encontrado.get("telefono", "")) if cli_encontrado and cli_encontrado.get("telefono") else ""
                     val_correo = str(cli_encontrado.get("correo", "")) if cli_encontrado and cli_encontrado.get("correo") else ""
                     val_dir = str(cli_encontrado.get("direccion", "")) if cli_encontrado and cli_encontrado.get("direccion") else ""
-                    val_tipo_p = str(cli_encontrado.get("tipo_precio", "REGULAR")) if cli_encontrado else "REGULAR"
+                    val_estatus = str(cli_encontrado.get("estatus_mayorista", "PENDIENTE")) if cli_encontrado else "PENDIENTE"
+                    val_codigo = str(cli_encontrado.get("codigo_mayorista", "")) if cli_encontrado and cli_encontrado.get("codigo_mayorista") else ""
                     val_desc = float(cli_encontrado.get("descuento_porcentaje", 0.0)) if cli_encontrado else 0.0
 
                     with st.form("form_modificar_cliente"):
@@ -149,18 +178,20 @@ def render_clientes():
                             mod_nom = st.text_input("Nombre / Razón Social *", value=val_nom).strip()
                             mod_ciudad = st.text_input("Ciudad *", value=val_ciudad).strip()
                             mod_telf = st.text_input("Teléfono", value=val_telf).strip()
+                            mod_codigo = st.text_input("Código Mayorista", value=val_codigo).strip()
                         with col_m_2:
                             mod_correo = st.text_input("Correo Electrónico", value=val_correo).strip()
                             mod_dir = st.text_input("Dirección Fiscal", value=val_dir).strip()
-                            mod_tipo_p = st.selectbox(
-                                "Categoría de Tarifa",
-                                ["REGULAR", "MAYORISTA", "VIP"],
-                                index=["REGULAR", "MAYORISTA", "VIP"].index(val_tipo_p) if val_tipo_p in ["REGULAR", "MAYORISTA", "VIP"] else 0,
+                            mod_estatus = st.selectbox(
+                                "Estatus Mayorista",
+                                ESTATUS_MAYORISTA_OPCIONES,
+                                index=ESTATUS_MAYORISTA_OPCIONES.index(val_estatus) if val_estatus in ESTATUS_MAYORISTA_OPCIONES else 0,
                             )
-                            mod_desc = st.number_input("Descuento Fijo (%)", min_value=0.0, max_value=50.0, value=val_desc, step=0.5)
+                            mod_desc = st.number_input("Descuento Mayorista (%)", min_value=0.0, max_value=90.0, value=val_desc, step=0.5)
+                            mod_password = st.text_input("Nueva Clave Acceso Web (opcional)", type="password").strip()
 
                         col_b1, col_b2 = st.columns(2)
-                        btn_actualizar = col_b1.form_submit_button("🔄 Actualizar Datos", type="primary", use_container_width=True)
+                        btn_actualizar = col_b1.form_submit_button("🔄 Actualizar Estatus y Datos", type="primary", use_container_width=True)
                         btn_eliminar = col_b2.form_submit_button("🗑️ Eliminar Cliente", type="secondary", use_container_width=True)
 
                         if btn_actualizar:
@@ -172,12 +203,17 @@ def render_clientes():
                                     "telefono": mod_telf,
                                     "correo": mod_correo,
                                     "direccion": mod_dir,
-                                    "tipo_precio": mod_tipo_p,
+                                    "estatus_mayorista": mod_estatus,
+                                    "codigo_mayorista": mod_codigo if mod_codigo else None,
                                     "descuento_porcentaje": float(mod_desc),
+                                    "password": mod_password if mod_password else None,
                                 }
                                 res_upd = requests.put(f"{API_URL}/clientes/{c_id_input}", json=payload)
                                 if res_upd.status_code == 200:
+                                    data_upd = res_upd.json()
                                     st.success(f"✅ Cliente ID {c_id_input} actualizado con éxito.")
+                                    if data_upd.get("clave_temporal"):
+                                        st.warning(f"Clave temporal generada: `{data_upd['clave_temporal']}`")
                                     st.rerun()
                                 else:
                                     st.error(f"Error al actualizar: {res_upd.text}")

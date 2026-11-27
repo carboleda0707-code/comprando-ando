@@ -4,6 +4,14 @@ import requests
 import streamlit as st
 
 
+def _calcular_precio_efectivo_ui(precio_base: float, descuento_promo: float, descuento_mayorista: float) -> float:
+    base = max(0.0, float(precio_base or 0.0))
+    desc_mayor = max(0.0, min(90.0, float(descuento_mayorista or 0.0)))
+    desc_of = max(0.0, min(90.0, float(descuento_promo or 0.0)))
+    desc_aplicado = max(desc_mayor, desc_of)
+    return round(max(0.0, base * (1.0 - (desc_aplicado / 100.0))), 2)
+
+
 def render_ventas():
     st.markdown("### 💳 Módulo de Ventas y Facturación")
 
@@ -37,6 +45,14 @@ def render_ventas():
         )
 
         sel_data = opciones_cli.get(cliente_seleccionado_str)
+        cliente_id_actual = sel_data.get("id") if sel_data else None
+        estatus_may_cli = (sel_data.get("estatus_mayorista") or "PENDIENTE").upper() if sel_data else "PENDIENTE"
+        cod_may_cli = sel_data.get("codigo_mayorista") if sel_data else None
+        desc_may_cli = (
+            float(sel_data.get("descuento_porcentaje") or 0.0)
+            if (sel_data and estatus_may_cli == "ACTIVO" and cod_may_cli)
+            else 0.0
+        )
 
         col_c1, col_c2, col_c3 = st.columns(3)
         with col_c1:
@@ -71,6 +87,14 @@ def render_ventas():
                 value=sel_data.get("direccion", "") if sel_data else "",
                 placeholder="Calle Principal y Secundaria",
             )
+
+        if sel_data:
+            if desc_may_cli > 0:
+                st.caption(
+                    f"🏷️ Tarifa Mayorista ACTIVA (`{cod_may_cli}`): {desc_may_cli:.1f}% dto. (se aplica el mayor beneficio sin acumular sobre ofertas)."
+                )
+            else:
+                st.caption(f"👤 Tarifa Regular ({estatus_may_cli})")
 
         st.markdown("---")
 
@@ -175,6 +199,9 @@ def render_ventas():
 
         for prod in inventario_lista:
             p_nombre = prod.get("nombre") or prod.get("titulo") or prod.get("descripcion") or "Producto"
+            en_promo = bool(prod.get("en_oferta") or prod.get("en_liquidacion"))
+            tipo_desc_p = (prod.get("tipo_descuento") or "GENERAL").upper()
+            desc_gen_p = float(prod.get("descuento_oferta") or 0.0)
             variantes = prod.get("variantes", [])
             if not variantes:
                 variantes = [prod]
@@ -184,8 +211,15 @@ def render_ventas():
                 talla_v = var.get("Talla") or var.get("talla") or "Única"
                 color_v = var.get("Color") or var.get("color") or "Único"
                 stock_v = var.get("Stock") or var.get("stock_actual") or var.get("stock") or 0
-                precio_v = float(var.get("Precio ($)") or var.get("precio") or 0.0)
-                descuento_v = float(var.get("descuento_porcentaje") or var.get("oferta") or 0.0)
+                precio_base_v = float(var.get("Precio ($)") or var.get("precio") or 0.0)
+                desc_var_v = float(var.get("descuento_porcentaje") or var.get("oferta") or 0.0)
+                desc_promo_v = (
+                    (desc_gen_p if (tipo_desc_p == "GENERAL" and desc_gen_p > 0) else desc_var_v)
+                    if en_promo
+                    else 0.0
+                )
+                precio_efectivo_v = _calcular_precio_efectivo_ui(precio_base_v, desc_promo_v, desc_may_cli)
+                desc_efectivo_v = max(desc_promo_v, desc_may_cli)
 
                 if sku_v:
                     etiqueta = f"{p_nombre} - Talla: {talla_v} / Color: {color_v} [Stock: {stock_v}] [SKU: {sku_v}]"
@@ -194,8 +228,10 @@ def render_ventas():
                         "nombre": p_nombre,
                         "talla": talla_v,
                         "color": color_v,
-                        "precio": precio_v,
-                        "descuento": descuento_v,
+                        "precio_base": precio_base_v,
+                        "precio": precio_efectivo_v,
+                        "descuento_promo": desc_promo_v,
+                        "descuento": desc_efectivo_v,
                         "stock": stock_v,
                     }
                     if etiqueta not in opciones_desplegable:
@@ -216,6 +252,19 @@ def render_ventas():
 
         if "lista_items_venta" not in st.session_state:
             st.session_state.lista_items_venta = []
+        if "cliente_id_items_venta" not in st.session_state:
+            st.session_state.cliente_id_items_venta = cliente_id_actual
+
+        # Si cambió el cliente seleccionado, recalcular precios de los ítems ya cargados
+        if st.session_state.cliente_id_items_venta != cliente_id_actual:
+            st.session_state.cliente_id_items_venta = cliente_id_actual
+            for item in st.session_state.lista_items_venta:
+                p_base = float(item.get("Precio Base ($)", item.get("Precio Unit. ($)", 0.0)))
+                d_promo = float(item.get("Oferta Promo (%)", 0.0))
+                nuevo_unit = _calcular_precio_efectivo_ui(p_base, d_promo, desc_may_cli)
+                item["Precio Unit. ($)"] = nuevo_unit
+                item["Oferta (%)"] = max(d_promo, desc_may_cli)
+                item["Subtotal ($)"] = round(int(item["Cantidad"]) * nuevo_unit, 2)
 
         if btn_agregar:
             if prod_seleccionado_etiqueta == "-- Seleccione un producto / variante --":
@@ -227,6 +276,10 @@ def render_ventas():
                     for item in st.session_state.lista_items_venta:
                         if item["SKU"] == info_p["sku"]:
                             item["Cantidad"] += cant_ingresar
+                            item["Precio Base ($)"] = info_p["precio_base"]
+                            item["Oferta Promo (%)"] = info_p["descuento_promo"]
+                            item["Precio Unit. ($)"] = info_p["precio"]
+                            item["Oferta (%)"] = info_p["descuento"]
                             item["Subtotal ($)"] = round(item["Cantidad"] * info_p["precio"], 2)
                             existe = True
                             break
@@ -238,6 +291,8 @@ def render_ventas():
                             "Talla": info_p["talla"],
                             "Color": info_p["color"],
                             "Cantidad": cant_ingresar,
+                            "Precio Base ($)": info_p["precio_base"],
+                            "Oferta Promo (%)": info_p["descuento_promo"],
                             "Precio Unit. ($)": info_p["precio"],
                             "Oferta (%)": info_p["descuento"],
                             "Subtotal ($)": round(cant_ingresar * info_p["precio"], 2),
@@ -260,8 +315,10 @@ def render_ventas():
                     "Talla": st.column_config.TextColumn("Talla", disabled=True),
                     "Color": st.column_config.TextColumn("Color", disabled=True),
                     "Cantidad": st.column_config.NumberColumn("Cantidad", min_value=1, step=1),
+                    "Precio Base ($)": None,
+                    "Oferta Promo (%)": None,
                     "Precio Unit. ($)": st.column_config.NumberColumn("Precio Unit. ($)", format="$ %.2f", disabled=True),
-                    "Oferta (%)": st.column_config.NumberColumn("Oferta (%)", format="%.1f %%", disabled=True),
+                    "Oferta (%)": st.column_config.NumberColumn("Desc. Aplicado (%)", format="%.1f %%", disabled=True),
                     "Subtotal ($)": st.column_config.NumberColumn("Subtotal ($)", format="$ %.2f", disabled=True),
                 },
             )

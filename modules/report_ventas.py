@@ -1,16 +1,13 @@
-import streamlit as st
-import requests
-import os
+from datetime import date, datetime
 import io
 import pandas as pd
-import openpyxl
-from datetime import date, datetime
+import requests
+import streamlit as st
 
-# --- CONEXIÓN DINÁMICA LOCAL / NUBE ---
 API_URL = st.session_state.get("API_URL", "http://localhost:8000/api")
 
+
 def render_reporte_ventas():
-    # Cabecera con título y botón de descarga alineados para ahorrar espacio vertical
     col_tit, col_btn = st.columns([2.5, 1.5])
     with col_tit:
         st.markdown("### 📊 Reportes de Ventas y Facturación")
@@ -19,20 +16,18 @@ def render_reporte_ventas():
         res_fac = requests.get(f"{API_URL}/facturas", timeout=4)
         res_inv = requests.get(f"{API_URL}/inventario", timeout=4)
         res_mov = requests.get(f"{API_URL}/movimientos", timeout=4)
-        
+
         if res_fac.status_code == 200:
             facturas = res_fac.json()
             inventario = res_inv.json() if res_inv.status_code == 200 else []
             movimientos = res_mov.json() if res_mov.status_code == 200 else []
-            
-            # --- FILTRADO ESTRICTO DE VENTAS REALES ---
+
             ventas = [
                 f for f in facturas
                 if (f.get('tipo_factura') == 'VENTA' or str(f.get('tipo_factura', '')).startswith('VENTA WEB'))
                 and str(f.get('estado_despacho', '')).upper() not in ('POR APROBAR', 'RECHAZADO')
             ]
-            
-            # Mapear información del inventario (Nombre, Talla, Color) por SKU
+
             info_productos = {}
             for item in inventario:
                 sku = item.get("SKU")
@@ -41,7 +36,6 @@ def render_reporte_ventas():
                 color = item.get("Color", "")
                 info_productos[sku] = f"{prod_nombre} (Talla: {talla} | Color: {color})"
 
-            # Filtros de visualización superior
             st.markdown("---")
             col_f1, col_f2, col_f3, col_f4 = st.columns(4)
             with col_f1:
@@ -54,36 +48,36 @@ def render_reporte_ventas():
                 ordenar_por = st.selectbox(
                     "Ordenar por:",
                     ["Fecha", "Cliente", "Ciudad", "Nº Factura", "Total Factura ($)"],
-                    key="ord_ventas"
+                    key="ord_ventas",
                 )
-                
-            # Selector de criterio de agrupación y filtro por Tipo de Factura si está en vista consolidada
+
             criterio_agrupacion = "Cliente"
             filtro_tipo_factura = "Todos"
             if tipo_vista == "Consolidado por Agrupación":
                 col_ag1, col_ag2 = st.columns(2)
                 with col_ag1:
-                    criterio_agrupacion = st.selectbox("Agrupar por:", ["Cliente", "Ciudad", "Estado de Despacho", "Ítems / Producto (SKU)"])
+                    criterio_agrupacion = st.selectbox(
+                        "Agrupar por:",
+                        ["Cliente", "Ciudad", "Estado de Despacho", "Ítems / Producto (SKU)"],
+                    )
                 with col_ag2:
                     filtro_tipo_factura = st.selectbox(
-                        "Filtrar por Tipo de Factura:", 
-                        ["Todos", "VENTA (Local)", "VENTA WEB WHATSAPP", "VENTA WEB CORREO"]
+                        "Filtrar por Tipo de Factura:",
+                        ["Todos", "VENTA (Local)", "VENTA WEB WHATSAPP", "VENTA WEB CORREO"],
                     )
                 st.markdown("---")
-                
-            # Filtrar ventas por rango de fechas y tipo de factura (si aplica)
+
             ventas_filtradas = []
             for v in ventas:
                 f_str = v.get('fecha_factura')
                 tipo_fac_actual = str(v.get('tipo_factura', ''))
-                
-                # Aplicar filtro de Tipo de Factura en vista consolidada
+
                 if tipo_vista == "Consolidado por Agrupación" and filtro_tipo_factura != "Todos":
                     if filtro_tipo_factura == "VENTA (Local)" and tipo_fac_actual != "VENTA":
                         continue
-                    elif filtro_tipo_factura == "VENTA WEB WHATSAPP" and tipo_fac_actual != "VENTA WEB WHATSAPP":
+                    if filtro_tipo_factura == "VENTA WEB WHATSAPP" and tipo_fac_actual != "VENTA WEB WHATSAPP":
                         continue
-                    elif filtro_tipo_factura == "VENTA WEB CORREO" and tipo_fac_actual != "VENTA WEB CORREO":
+                    if filtro_tipo_factura == "VENTA WEB CORREO" and tipo_fac_actual != "VENTA WEB CORREO":
                         continue
 
                 if f_str:
@@ -93,12 +87,11 @@ def render_reporte_ventas():
                             ventas_filtradas.append(v)
                     except Exception:
                         pass
-                        
+
             if not ventas_filtradas:
                 st.warning("⚠️ No se encontraron ventas en el rango de fechas y filtros seleccionados.")
                 return
 
-            # Preparación de estructuras para visualización y exportación
             tabla_general = []
             tabla_general_resumen = []
             agrupado_sku = {}
@@ -107,8 +100,7 @@ def render_reporte_ventas():
             for v in ventas_filtradas:
                 num_fac = str(v.get("numero_factura"))
                 monto_tot = float(v.get('total_factura', 0))
-                
-                # Fila resumen por factura (para vista General)
+
                 tabla_general_resumen.append({
                     "Nº Factura": num_fac,
                     "Tipo Factura": v.get("tipo_factura") or "VENTA",
@@ -119,10 +111,9 @@ def render_reporte_ventas():
                     "Ciudad": v.get("ciudad") or "N/D",
                     "Courier": v.get("courier_nombre") or "Servientrega",
                     "Estado": v.get("estado_despacho") or "PENDIENTE",
-                    "Total Factura ($)": monto_tot
+                    "Total Factura ($)": monto_tot,
                 })
-                
-                # Buscar ítems correspondientes a esta orden/factura
+
                 items_v = v.get("items") or v.get("detalles") or v.get("productos") or []
                 if not items_v:
                     for m in movimientos:
@@ -137,7 +128,7 @@ def render_reporte_ventas():
                         cant = abs(int(it.get("cantidad", it.get("cant", 1))))
                         if cant == 0:
                             cant = 1
-                        
+
                         val_neto_reg = float(it.get("valor_neto", 0.0))
                         if val_neto_reg > 0:
                             subtotal = val_neto_reg
@@ -162,7 +153,7 @@ def render_reporte_ventas():
                             "Ciudad": v.get("ciudad") or "N/D",
                             "Courier": v.get("courier_nombre") or "Servientrega",
                             "Estado": v.get("estado_despacho") or "PENDIENTE",
-                            "Total Factura ($)": monto_tot
+                            "Total Factura ($)": monto_tot,
                         })
                 else:
                     tabla_general.append({
@@ -179,7 +170,7 @@ def render_reporte_ventas():
                         "Ciudad": v.get("ciudad") or "N/D",
                         "Courier": v.get("courier_nombre") or "Servientrega",
                         "Estado": v.get("estado_despacho") or "PENDIENTE",
-                        "Total Factura ($)": monto_tot
+                        "Total Factura ($)": monto_tot,
                     })
 
             df_general = pd.DataFrame(tabla_general)
@@ -190,7 +181,12 @@ def render_reporte_ventas():
             if not df_general.empty and ordenar_por in df_general.columns:
                 df_general = df_general.sort_values(by=ordenar_por, ascending=True).reset_index(drop=True)
 
-            # Lógica para Consolidado por Agrupación (SKU u otros)
+            key_map = {
+                "Cliente": "entidad_nombre",
+                "Ciudad": "ciudad",
+                "Estado de Despacho": "estado_despacho",
+            }
+
             if tipo_vista == "Consolidado por Agrupación":
                 if criterio_agrupacion == "Ítems / Producto (SKU)":
                     facturas_con_sku = set()
@@ -202,7 +198,7 @@ def render_reporte_ventas():
                             precio = float(m.get('valor_neto', 0.0))
                             fecha_dia = str(m.get('fecha_hora', ''))[:10]
                             num_fact = ref.replace("Fact Venta:", "").strip() if "Fact Venta:" in ref else ref
-                            
+
                             factura_valida = any(str(v.get('numero_factura')) == num_fact for v in ventas_filtradas)
                             if factura_valida:
                                 facturas_con_sku.add(num_fact)
@@ -212,7 +208,7 @@ def render_reporte_ventas():
                                     "fecha": fecha_dia,
                                     "num_factura": num_fact,
                                     "cantidad": cant,
-                                    "precio": precio
+                                    "precio": precio,
                                 })
 
                     for v in ventas_filtradas:
@@ -225,14 +221,9 @@ def render_reporte_ventas():
                                 "fecha": str(v.get("fecha_factura"))[:10],
                                 "num_factura": num_fac,
                                 "cantidad": 1,
-                                "precio": float(v.get("total_factura", 0.0))
+                                "precio": float(v.get("total_factura", 0.0)),
                             })
                 else:
-                    key_map = {
-                        "Cliente": "entidad_nombre",
-                        "Ciudad": "ciudad",
-                        "Estado de Despacho": "estado_despacho"
-                    }
                     campo_agrupacion = key_map.get(criterio_agrupacion, "entidad_nombre")
                     for v in ventas_filtradas:
                         val_grupo = str(v.get(campo_agrupacion) or "No Definido").strip().title()
@@ -240,7 +231,6 @@ def render_reporte_ventas():
                             diccionario_grupos[val_grupo] = []
                         diccionario_grupos[val_grupo].append(v)
 
-            # --- GENERACIÓN DEL ARCHIVO EXCEL EN MEMORIA CON AUTO-FIT ---
             buffer = io.BytesIO()
             with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
                 if tipo_vista == "General":
@@ -258,13 +248,14 @@ def render_reporte_ventas():
                                     "Nº Factura": r['num_factura'],
                                     "Cantidad": r['cantidad'],
                                     "Precio Unitario ($)": r['precio'],
-                                    "Subtotal ($)": r['cantidad'] * r['precio']
+                                    "Subtotal ($)": r['cantidad'] * r['precio'],
                                 })
                         pd.DataFrame(filas_sku).to_excel(writer, index=False, sheet_name="Consolidado SKU")
                     else:
+                        campo_grp = key_map.get(criterio_agrupacion, "entidad_nombre")
                         filas_grupos = []
                         for grupo, lista_vals in sorted(diccionario_grupos.items()):
-                            for v in sorted(lista_vals, key=lambda x: str(x.get(key_map.get(criterio_agrupacion, 'entidad_nombre')))):
+                            for v in sorted(lista_vals, key=lambda x: str(x.get(campo_grp))):
                                 filas_grupos.append({
                                     f"Agrupado por {criterio_agrupacion}": grupo,
                                     "Nº Factura": v.get("numero_factura"),
@@ -273,11 +264,14 @@ def render_reporte_ventas():
                                     "Cliente": v.get("entidad_nombre"),
                                     "Ciudad": v.get("ciudad") or "N/D",
                                     "Estado": v.get("estado_despacho") or "PENDIENTE",
-                                    "Total ($)": float(v.get("total_factura", 0))
+                                    "Total ($)": float(v.get("total_factura", 0)),
                                 })
-                        pd.DataFrame(filas_grupos).to_excel(writer, index=False, sheet_name=f"Consolidado {criterio_agrupacion}")
+                        pd.DataFrame(filas_grupos).to_excel(
+                            writer,
+                            index=False,
+                            sheet_name=f"Consolidado {criterio_agrupacion}"[:31],
+                        )
 
-                # Autoajustar ancho de columnas al contenido del texto para todas las hojas
                 for sheetname in writer.sheets:
                     worksheet = writer.sheets[sheetname]
                     for col in worksheet.columns:
@@ -291,18 +285,16 @@ def render_reporte_ventas():
 
             buffer.seek(0)
 
-            # Botón de Descarga Nativo ubicado junto al título
             with col_btn:
                 st.download_button(
                     label="📥 Descargar Excel de Ventas",
                     data=buffer,
                     file_name=f"Reporte_Ventas_{tipo_vista.replace(' ', '_')}_{fecha_inicio}_al_{fecha_fin}.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True
+                    use_container_width=True,
                 )
             st.markdown("---")
 
-            # --- RENDERIZADO VISUAL EN PANTALLA ---
             if tipo_vista == "General":
                 st.markdown("#### 📋 Listado General de Facturas")
                 df_v_res = df_resumen.copy()
@@ -327,29 +319,34 @@ def render_reporte_ventas():
                     total_general_recaudado = 0.0
 
                     for sku, registros in sorted(agrupado_sku.items()):
-                        nombre_prod = info_productos.get(sku, f"Producto SKU: {sku}" if sku != "SIN-SKU (Importada/Directa)" else "Facturas Registradas Directamente sin Detalle de SKU")
+                        nombre_prod = info_productos.get(
+                            sku,
+                            f"Producto SKU: {sku}"
+                            if sku != "SIN-SKU (Importada/Directa)"
+                            else "Facturas Registradas Directamente sin Detalle de SKU",
+                        )
                         st.markdown(f"### 🏷️ **{nombre_prod}** &nbsp;&nbsp;|&nbsp;&nbsp; `SKU: {sku}`")
-                        
+
                         tabla_detalle = []
                         subtotal_cant = 0
                         subtotal_dinero = 0.0
-                        
+
                         for reg in registros:
                             cant = reg['cantidad']
                             precio = reg['precio']
                             total_linea = cant * precio
-                            
+
                             subtotal_cant += cant
                             subtotal_dinero += total_linea
-                            
+
                             tabla_detalle.append({
                                 "Fecha": reg['fecha'],
                                 "Nº Factura": reg['num_factura'],
                                 "Cantidad": cant,
                                 "Precio Unit. ($)": f"${precio:,.2f}",
-                                "Subtotal ($)": f"${total_linea:,.2f}"
+                                "Subtotal ($)": f"${total_linea:,.2f}",
                             })
-                        
+
                         total_general_unidades += subtotal_cant
                         total_general_recaudado += subtotal_dinero
 
@@ -360,7 +357,7 @@ def render_reporte_ventas():
                                 📊 Subtotal {sku} ➔ Unidades / Registros: {subtotal_cant} &nbsp;|&nbsp; Total Recaudado: ${subtotal_dinero:,.2f}
                             </div>
                             """,
-                            unsafe_allow_html=True
+                            unsafe_allow_html=True,
                         )
 
                     st.markdown("---")
@@ -377,14 +374,14 @@ def render_reporte_ventas():
 
                     for grupo, lista_vals in sorted(diccionario_grupos.items()):
                         st.markdown(f"### 🏷️ **{criterio_agrupacion}: {grupo}**")
-                        
+
                         tabla_grupo = []
                         subtotal_grupo = 0.0
-                        
+
                         for v in lista_vals:
                             val_total = float(v.get('total_factura', 0))
                             subtotal_grupo += val_total
-                            
+
                             tabla_grupo.append({
                                 "Nº Factura": v.get("numero_factura"),
                                 "Tipo Factura": v.get("tipo_factura") or "VENTA",
@@ -392,9 +389,9 @@ def render_reporte_ventas():
                                 "Cliente": v.get("entidad_nombre"),
                                 "Ciudad": v.get("ciudad") or "N/D",
                                 "Estado": v.get("estado_despacho") or "PENDIENTE",
-                                "Total ($)": f"${val_total:,.2f}"
+                                "Total ($)": f"${val_total:,.2f}",
                             })
-                            
+
                         total_general_global += subtotal_grupo
                         total_facturas_global += len(lista_vals)
 
@@ -405,7 +402,7 @@ def render_reporte_ventas():
                                 📊 Subtotal {criterio_agrupacion} [{grupo}] ➔ Facturas Emitidas: {len(lista_vals)} &nbsp;|&nbsp; Total Acumulado: ${subtotal_grupo:,.2f}
                             </div>
                             """,
-                            unsafe_allow_html=True
+                            unsafe_allow_html=True,
                         )
 
                     st.markdown("---")

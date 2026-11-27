@@ -16,11 +16,54 @@ from database import (
     VarianteProducto,
     get_db,
 )
-from utils.email_sender import enviar_correo_pago_aprobado
+from utils.email_sender import enviar_correo_orden_rechazada, enviar_correo_pago_aprobado
 
 router = APIRouter(tags=["Ventas y Clientes"])
 
 TZ_ECUADOR = ZoneInfo("America/Guayaquil")
+
+
+def _mayorista_activo_y_valido(cliente: Optional[Cliente]) -> bool:
+    if not cliente:
+        return False
+    estatus = (getattr(cliente, "estatus_mayorista", None) or "PENDIENTE").strip().upper()
+    codigo = (getattr(cliente, "codigo_mayorista", None) or "").strip()
+    return estatus == "ACTIVO" and bool(codigo)
+
+
+def _descuento_mayorista_cliente(cliente: Optional[Cliente]) -> float:
+    if not _mayorista_activo_y_valido(cliente):
+        return 0.0
+    return max(0.0, min(90.0, float(cliente.descuento_porcentaje or 0.0)))
+
+
+def _descuento_promocion_producto(producto, variante) -> float:
+    if not producto or not bool(producto.en_oferta or producto.en_liquidacion):
+        return 0.0
+    tipo_desc = getattr(producto, "tipo_descuento", "GENERAL") or "GENERAL"
+    desc_general = max(0.0, min(90.0, float(getattr(producto, "descuento_oferta", 0.0) or 0.0)))
+    desc_individual = max(0.0, min(90.0, float(getattr(variante, "descuento_porcentaje", 0.0) or 0.0)))
+    if tipo_desc == "GENERAL" and desc_general > 0:
+        return desc_general
+    return desc_individual
+
+
+def _serializar_cliente_venta(cliente: Cliente) -> dict:
+    habilitado = _mayorista_activo_y_valido(cliente)
+    return {
+        "id": cliente.id,
+        "ruc_cedula": cliente.ruc_cedula,
+        "nombre": cliente.nombre,
+        "ciudad": cliente.ciudad or "",
+        "telefono": cliente.telefono or "",
+        "correo": cliente.correo or "",
+        "direccion": cliente.direccion or "",
+        "tipo_precio": "MAYORISTA" if habilitado else "REGULAR",
+        "estatus_mayorista": (getattr(cliente, "estatus_mayorista", None) or "PENDIENTE").strip().upper(),
+        "codigo_mayorista": (getattr(cliente, "codigo_mayorista", None) or "").strip() if habilitado else None,
+        "descuento_porcentaje": _descuento_mayorista_cliente(cliente),
+    }
+
 
 # --- ESQUEMAS PARA CLIENTES ---
 
@@ -72,26 +115,25 @@ class RechazarOrdenSchema(BaseModel):
     motivo: Optional[str] = "Comprobante incorrecto o no corresponde a la orden"
 
 
+def _obtener_correo_cliente(db: Session, factura: Factura) -> str:
+    if factura.cliente_id:
+        cli = db.query(Cliente).filter(Cliente.id == factura.cliente_id).first()
+        if cli and cli.correo:
+            return cli.correo.strip()
+    if factura.entidad_ruc:
+        cli = db.query(Cliente).filter(Cliente.ruc_cedula == factura.entidad_ruc).first()
+        if cli and cli.correo:
+            return cli.correo.strip()
+    return ""
+
+
 # --- ENDPOINTS CRUD DE CLIENTES ---
 
 
 @router.get("/clientes")
 def obtener_clientes(db: Session = Depends(get_db)):
     clientes = db.query(Cliente).all()
-    return [
-        {
-            "id": c.id,
-            "ruc_cedula": c.ruc_cedula,
-            "nombre": c.nombre,
-            "ciudad": c.ciudad or "",
-            "telefono": c.telefono or "",
-            "correo": c.correo or "",
-            "direccion": c.direccion or "",
-            "tipo_precio": c.tipo_precio or "REGULAR",
-            "descuento_porcentaje": float(c.descuento_porcentaje or 0.0),
-        }
-        for c in clientes
-    ]
+    return [_serializar_cliente_venta(c) for c in clientes]
 
 
 @router.post("/clientes")
@@ -101,19 +143,21 @@ def crear_cliente(data: ClienteSchema, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="El RUC o Cédula ya se encuentra registrado.")
 
     nuevo_cliente = Cliente(
-        ruc_cedula=data.ruc_cedula,
-        nombre=data.nombre,
+        ruc_cedula=data.ruc_cedula.strip(),
+        nombre=data.nombre.strip(),
         ciudad=data.ciudad.strip().title() if data.ciudad else None,
         telefono=data.telefono.strip() if data.telefono else None,
         correo=data.correo.strip().lower() if data.correo else None,
         direccion=data.direccion.strip() if data.direccion else None,
-        tipo_precio=data.tipo_precio or "REGULAR",
-        descuento_porcentaje=data.descuento_porcentaje or 0.0,
+        tipo_precio="REGULAR",
+        descuento_porcentaje=0.0,
+        estatus_mayorista="PENDIENTE",
+        codigo_mayorista=None,
     )
     db.add(nuevo_cliente)
     db.commit()
     db.refresh(nuevo_cliente)
-    return nuevo_cliente
+    return _serializar_cliente_venta(nuevo_cliente)
 
 
 @router.put("/clientes/{cliente_id}")
@@ -128,12 +172,19 @@ def actualizar_cliente(cliente_id: int, data: ClienteSchema, db: Session = Depen
     cliente.telefono = data.telefono.strip() if data.telefono else None
     cliente.correo = data.correo.strip().lower() if data.correo else None
     cliente.direccion = data.direccion.strip() if data.direccion else None
-    cliente.tipo_precio = data.tipo_precio or "REGULAR"
-    cliente.descuento_porcentaje = data.descuento_porcentaje or 0.0
+
+    if not _mayorista_activo_y_valido(cliente):
+        cliente.tipo_precio = "REGULAR"
+        cliente.descuento_porcentaje = 0.0
 
     db.commit()
     db.refresh(cliente)
-    return {"status": "success", "mensaje": "Cliente actualizado correctamente.", "cliente_id": cliente.id}
+    return {
+        "status": "success",
+        "mensaje": "Cliente actualizado correctamente.",
+        "cliente_id": cliente.id,
+        "cliente": _serializar_cliente_venta(cliente),
+    }
 
 
 @router.delete("/clientes/{cliente_id}")
@@ -318,22 +369,16 @@ def aprobar_pago_venta_web(factura_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(factura)
 
-    correo_cliente = ""
-    if factura.cliente_id:
-        cli = db.query(Cliente).filter(Cliente.id == factura.cliente_id).first()
-        if cli and cli.correo:
-            correo_cliente = cli.correo
-    if not correo_cliente and factura.entidad_ruc:
-        cli = db.query(Cliente).filter(Cliente.ruc_cedula == factura.entidad_ruc).first()
-        if cli and cli.correo:
-            correo_cliente = cli.correo
-
+    correo_cliente = _obtener_correo_cliente(db, factura)
     if correo_cliente:
-        enviar_correo_pago_aprobado(
-            correo_cliente=correo_cliente,
-            nombre_cliente=factura.entidad_nombre or "Cliente",
-            pedido_id=factura.numero_factura,
-        )
+        try:
+            enviar_correo_pago_aprobado(
+                correo_cliente=correo_cliente,
+                nombre_cliente=factura.entidad_nombre or "Cliente",
+                pedido_id=factura.numero_factura,
+            )
+        except Exception as err_mail:
+            print(f"⚠️ Error al enviar correo de aprobación de orden #{factura.numero_factura}: {err_mail}")
     else:
         print(f"⚠️ Advertencia: La orden #{factura.numero_factura} no tiene un correo asociado para notificar.")
 
@@ -349,7 +394,7 @@ def rechazar_orden_venta_web(
     data: Optional[RechazarOrdenSchema] = None,
     db: Session = Depends(get_db),
 ):
-    """Rechaza una orden POR APROBAR, devuelve inventario y la oculta del listado."""
+    """Rechaza una orden POR APROBAR, devuelve inventario, notifica al cliente y la oculta del listado."""
     try:
         factura = db.query(Factura).filter(Factura.id == factura_id).first()
         if not factura:
@@ -402,6 +447,22 @@ def rechazar_orden_venta_web(
                     )
 
         db.commit()
+        db.refresh(factura)
+
+        correo_cliente = _obtener_correo_cliente(db, factura)
+        if correo_cliente:
+            try:
+                enviar_correo_orden_rechazada(
+                    correo_cliente=correo_cliente,
+                    nombre_cliente=factura.entidad_nombre or "Cliente",
+                    pedido_id=factura.numero_factura,
+                    motivo=motivo_txt,
+                )
+            except Exception as err_mail:
+                print(f"⚠️ Error al enviar correo de rechazo de orden #{factura.numero_factura}: {err_mail}")
+        else:
+            print(f"⚠️ Advertencia: La orden #{factura.numero_factura} no tiene un correo asociado para notificar rechazo.")
+
         return {
             "status": "success",
             "message": f"Orden Nº {factura.numero_factura} rechazada y retirada del listado.",
@@ -437,11 +498,15 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
         cliente = db.query(Cliente).filter(Cliente.ruc_cedula == venta.ruc_cliente).first()
         if not cliente:
             cliente = Cliente(
-                ruc_cedula=venta.ruc_cliente,
-                nombre=venta.nombre_cliente,
+                ruc_cedula=venta.ruc_cliente.strip(),
+                nombre=venta.nombre_cliente.strip(),
                 direccion=venta.direccion_cliente or "",
                 telefono=venta.telefono_cliente or "",
                 ciudad=venta.ciudad or "Guayaquil",
+                tipo_precio="REGULAR",
+                descuento_porcentaje=0.0,
+                estatus_mayorista="PENDIENTE",
+                codigo_mayorista=None,
             )
             db.add(cliente)
             db.commit()
@@ -449,6 +514,8 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
         elif venta.direccion_cliente and not cliente.direccion:
             cliente.direccion = venta.direccion_cliente
             db.commit()
+
+        desc_mayorista = _descuento_mayorista_cliente(cliente)
 
         items_procesados = []
         for item in venta.items:
@@ -460,24 +527,16 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
 
             producto = variante.producto
             precio_base = float(variante.precio or 0.0)
+            desc_promo = _descuento_promocion_producto(producto, variante)
 
-            tipo_desc = getattr(producto, "tipo_descuento", "GENERAL") or "GENERAL"
-            desc_general = float(getattr(producto, "descuento_oferta", 0.0) or 0.0)
-            desc_individual = float(getattr(variante, "descuento_porcentaje", 0.0) or 0.0)
-            en_oferta_o_liq = bool(producto.en_oferta or producto.en_liquidacion)
-
-            desc_aplicar = 0.0
-            if en_oferta_o_liq:
-                if tipo_desc == "GENERAL" and desc_general > 0:
-                    desc_aplicar = desc_general
-                else:
-                    desc_aplicar = desc_individual
-
-            precio_final_unitario = float(item.precio_unitario or 0.0)
-            if desc_aplicar > 0 and (precio_final_unitario <= 0 or precio_final_unitario == precio_base):
-                precio_final_unitario = max(0.0, precio_base - (precio_base * (desc_aplicar / 100)))
-            elif precio_final_unitario <= 0:
-                precio_final_unitario = precio_base
+            # Regla de no acumulación: se aplica el mayor beneficio entre promoción o mayorista
+            descuento_final = max(desc_mayorista, desc_promo)
+            if descuento_final > 0:
+                precio_final_unitario = round(max(0.0, precio_base * (1 - (descuento_final / 100))), 2)
+            elif float(item.precio_unitario or 0.0) > 0:
+                precio_final_unitario = round(min(precio_base, float(item.precio_unitario)), 2)
+            else:
+                precio_final_unitario = round(precio_base, 2)
 
             items_procesados.append({
                 "variante": variante,
@@ -485,7 +544,7 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
                 "precio_unitario": precio_final_unitario,
             })
 
-        total_calculado = sum(it["cantidad"] * it["precio_unitario"] for it in items_procesados)
+        total_calculado = round(sum(it["cantidad"] * it["precio_unitario"] for it in items_procesados), 2)
 
         es_acumulativo = venta.metodo_pago == "Plan Acumulativo"
         saldo_pendiente = 0.0
@@ -493,7 +552,7 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
 
         if es_acumulativo:
             abono = float(venta.abono_inicial or 0.0)
-            saldo_pendiente = total_calculado - abono
+            saldo_pendiente = round(total_calculado - abono, 2)
             if saldo_pendiente < 0:
                 raise HTTPException(status_code=400, detail="El abono inicial no puede superar el total de la orden.")
             estado_acumulativo = "EN_PROCESO" if saldo_pendiente > 0 else "COMPLETADO"
@@ -558,7 +617,7 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
         for it in items_procesados:
             variante = it["variante"]
             variante.stock_actual -= it["cantidad"]
-            subtotal_renglon = it["cantidad"] * it["precio_unitario"]
+            subtotal_renglon = round(it["cantidad"] * it["precio_unitario"], 2)
 
             db.add(
                 MovimientoInventario(
@@ -575,8 +634,9 @@ def registrar_venta(venta: VentaFacturaSchema, db: Session = Depends(get_db)):
         db.commit()
         return {
             "status": "success",
-            "message": "Venta manual y plan acumulativo registrados exitosamente aplicando descuentos.",
+            "message": "Venta manual y plan acumulativo registrados exitosamente aplicando la mejor tarifa.",
             "factura_id": nueva_factura.id,
+            "total_factura": total_calculado,
         }
     except HTTPException:
         db.rollback()
