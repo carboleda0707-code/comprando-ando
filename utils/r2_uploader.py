@@ -1,3 +1,4 @@
+import io
 import os
 import re
 import uuid
@@ -31,6 +32,14 @@ def _resolver_extension(filename: str, content_type: str = None) -> str:
     return ""
 
 
+def _resolver_content_type(filename: str, content_type: str = None, ext: str = "") -> str:
+    ct = (content_type or "").split(";")[0].strip().lower()
+    if ct and ct != "application/octet-stream":
+        return ct
+    guessed, _ = mimetypes.guess_type(filename or f"archivo{ext}")
+    return guessed or "application/octet-stream"
+
+
 def obtener_cliente_s3():
     """Inicializa y retorna el cliente S3 validando que el endpoint no esté vacío."""
     endpoint = (os.getenv("R2_ENDPOINT_URL") or R2_ENDPOINT_URL or "").strip()
@@ -53,36 +62,51 @@ def obtener_cliente_s3():
 async def subir_archivo_a_nube(file: UploadFile, folder: str = None) -> str:
     """
     Sube un archivo a Cloudflare R2 y retorna su URL pública HTTPS.
+    Lanza ValueError si el archivo viene vacío (0 bytes).
     """
     if not file or not file.filename:
         return ""
 
+    s3_client = obtener_cliente_s3()
+    bucket_name = (os.getenv("R2_BUCKET_NAME") or R2_BUCKET_NAME or "").strip()
+    public_domain = (
+        os.getenv("R2_PUBLIC_DOMAIN")
+        or os.getenv("R2_PUBLIC_URL")
+        or R2_PUBLIC_URL
+        or ""
+    ).strip()
+    endpoint_url = (os.getenv("R2_ENDPOINT_URL") or R2_ENDPOINT_URL or "").strip()
+
+    if not bucket_name:
+        raise ValueError("⚠️ R2_BUCKET_NAME no está configurado en las variables de entorno o config.")
+
     try:
-        s3_client = obtener_cliente_s3()
-        bucket_name = (os.getenv("R2_BUCKET_NAME") or R2_BUCKET_NAME or "").strip()
-        public_domain = (
-            os.getenv("R2_PUBLIC_DOMAIN")
-            or os.getenv("R2_PUBLIC_URL")
-            or R2_PUBLIC_URL
-            or ""
-        ).strip()
-        endpoint_url = (os.getenv("R2_ENDPOINT_URL") or R2_ENDPOINT_URL or "").strip()
+        await file.seek(0)
+    except Exception:
+        pass
 
-        if not bucket_name:
-            raise ValueError("⚠️ R2_BUCKET_NAME no está configurado en las variables de entorno o config.")
+    contenido = await file.read()
+    try:
+        await file.seek(0)
+    except Exception:
+        pass
 
-        carpeta_base = (folder or os.getenv("R2_FOLDER_PREFIX") or _slug_carpeta_defecto()).strip("/")
-        file_extension = _resolver_extension(file.filename, file.content_type)
-        unique_filename = f"{carpeta_base}/{uuid.uuid4()}{file_extension}"
+    if not contenido or len(contenido) == 0:
+        raise ValueError(f"El archivo '{file.filename}' está vacío (0 bytes); no se subirá a R2.")
 
-        contenido = await file.read()
-        print(f"Subiendo archivo '{file.filename}' ({len(contenido)} bytes) a Cloudflare R2 en '{unique_filename}'...")
+    carpeta_base = (folder or os.getenv("R2_FOLDER_PREFIX") or _slug_carpeta_defecto()).strip("/")
+    file_extension = _resolver_extension(file.filename, file.content_type)
+    content_type_final = _resolver_content_type(file.filename, file.content_type, file_extension)
+    unique_filename = f"{carpeta_base}/{uuid.uuid4()}{file_extension}"
 
-        s3_client.put_object(
-            Bucket=bucket_name,
-            Key=unique_filename,
-            Body=contenido,
-            ContentType=file.content_type or "application/octet-stream",
+    print(f"Subiendo archivo '{file.filename}' ({len(contenido)} bytes, {content_type_final}) a Cloudflare R2 en '{unique_filename}'...")
+
+    try:
+        s3_client.upload_fileobj(
+            io.BytesIO(contenido),
+            bucket_name,
+            unique_filename,
+            ExtraArgs={"ContentType": content_type_final},
         )
 
         if public_domain:
@@ -91,8 +115,6 @@ async def subir_archivo_a_nube(file: UploadFile, folder: str = None) -> str:
             secure_url = f"{endpoint_url.rstrip('/')}/{bucket_name}/{unique_filename}"
 
         print(f"¡Subida exitosa a R2! URL: {secure_url}")
-
-        await file.seek(0)
         return secure_url
 
     except Exception as e:
