@@ -1354,7 +1354,17 @@ async function ejecutarRegistro(event) {
             actualizarBotonCuentaNav();
             alert(data.mensaje);
         } else {
-            alert("Error: " + (data.detail || "No se pudo completar el registro."));
+            let msgError = "No se pudo completar el registro.";
+            if (Array.isArray(data.detail)) {
+                msgError = data.detail
+                    .map(err => `${err.loc ? err.loc.slice(-1)[0] + ": " : ""}${err.msg}`)
+                    .join("\n");
+            } else if (typeof data.detail === "string") {
+                msgError = data.detail;
+            } else if (data.detail) {
+                msgError = JSON.stringify(data.detail);
+            }
+            alert("Error:\n" + msgError);
         }
     } catch (e) { alert("Error de conexión."); }
 }
