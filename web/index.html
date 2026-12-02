@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda</title>
 
-    <link rel="icon" type="image/png" href="/img/logo.png">
+    <link rel="icon" type="image/png" href="./logo.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/tienda.css">
+    <link rel="stylesheet" href="./tienda.css">
 </head>
 <body class="bg-neutral-950 text-neutral-100 antialiased">
 
@@ -27,7 +27,7 @@
                 <div class="flex items-center justify-between h-14 sm:h-20 gap-2">
                     <div class="flex items-center min-w-0">
                         <a href="#" onclick="irAInicio()" class="flex items-center py-1 cursor-pointer shrink-0">
-                            <img id="header-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-9 sm:h-16 w-auto max-w-[140px] sm:max-w-none object-contain transition-transform hover:scale-105">
+                            <img id="header-logo" src="./logo.png" onerror="this.onerror=null; this.src='/img/logo.png';" alt="Logo" class="h-9 sm:h-16 w-auto max-w-[140px] sm:max-w-none object-contain transition-transform hover:scale-105">
                         </a>
                     </div>
 
@@ -115,7 +115,7 @@
             </div>
         </header>
 
-        <!-- 3. BARRA SECUNDARIA DE CATEGORÍAS (oculta en Inicio para no dejar flechas vacías) -->
+        <!-- 3. BARRA SECUNDARIA DE CATEGORÍAS -->
         <div id="barra-categorias-secundaria" class="hidden bg-neutral-950 border-b border-neutral-800 py-2 relative">
             <div class="max-w-7xl mx-auto px-2 relative flex items-center">
                 <button onclick="scrollCategorias(-180)" class="absolute left-1 z-20 w-7 h-7 rounded-full bg-neutral-900 shadow-md border border-neutral-700 flex items-center justify-center text-neutral-200 hover:text-orange-500 transition shrink-0 cursor-pointer">
@@ -132,16 +132,16 @@
     <!-- 4. CONTENEDOR DE BIENVENIDA / INICIO -->
     <div id="secciones-intro-container" class="space-y-3 sm:space-y-5 pt-2.5 sm:pt-3">
         <!-- Hero Slider -->
-        <section class="relative bg-neutral-900 text-white overflow-hidden shadow-xl border border-neutral-800 mx-3 sm:mx-auto max-w-7xl rounded-2xl sm:rounded-3xl h-48 sm:h-80 lg:h-[400px]">
+        <section id="sec-hero-slider" class="relative bg-neutral-900 text-white overflow-hidden shadow-xl border border-neutral-800 mx-3 sm:mx-auto max-w-7xl rounded-2xl sm:rounded-3xl h-44 sm:h-80 lg:h-[400px]">
             <div id="hero-slider-container" class="relative w-full h-full"></div>
             <div id="hero-dots-container" class="absolute bottom-2.5 left-0 right-0 z-20 flex justify-center gap-2"></div>
         </section>
 
         <!-- Sección 1: Historia -->
-        <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <section id="sec-historia" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5 items-center bg-neutral-900 p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-neutral-800 shadow-md">
-                <div class="relative rounded-xl overflow-hidden bg-neutral-950 border border-neutral-800 h-44 sm:h-[280px] flex items-center justify-center">
-                    <img id="home-historia-img" src="" alt="" class="w-full h-full object-cover">
+                <div id="historia-media-box" class="relative rounded-xl overflow-hidden bg-neutral-950 border border-neutral-800 h-40 sm:h-[280px] flex items-center justify-center">
+                    <img id="home-historia-img" src="" alt="" onerror="this.closest('#historia-media-box').style.display='none'" class="w-full h-full object-cover">
                     <video id="home-historia-video" class="w-full h-full object-cover hidden" autoplay muted loop playsinline controls>
                         <source id="home-historia-video-source" src="" type="video/mp4">
                     </video>
@@ -159,7 +159,7 @@
         </section>
 
         <!-- Sección 2 -->
-        <section class="bg-neutral-950 py-4 border-y border-neutral-800">
+        <section id="sec-comunidad" class="bg-neutral-950 py-4 border-y border-neutral-800">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
                 <div class="text-center max-w-xl mx-auto mb-3 space-y-0.5">
                     <span class="text-orange-500 font-bold text-[11px] uppercase tracking-wider">Comunidad y Confianza</span>
@@ -167,7 +167,7 @@
                     <p class="text-xs sm:text-sm text-neutral-400">Sigue nuestras publicaciones diarias y conéctate a nuestras transmisiones en vivo.</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-stretch">
-                    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl sm:rounded-3xl p-3 flex flex-col items-center justify-center shadow-md overflow-hidden min-h-[200px] sm:min-h-[320px]">
+                    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl sm:rounded-3xl p-3 flex flex-col items-center justify-center shadow-md overflow-hidden min-h-[180px] sm:min-h-[320px]">
                         <div id="instagram-embed-container" class="w-full flex justify-center overflow-y-auto max-h-[280px] no-scrollbar"></div>
                     </div>
                     <div class="bg-neutral-900 text-white border border-neutral-800 rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center text-center space-y-2.5 shadow-md">
@@ -187,15 +187,15 @@
         </section>
 
         <!-- Sección 3 -->
-        <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-2">
+        <section id="sec-destacados-temporada" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-2">
             <div class="text-center max-w-xl mx-auto mb-3 space-y-0.5">
                 <span class="text-orange-500 font-bold text-[11px] uppercase tracking-wider">Promociones y Estilos</span>
                 <h2 class="text-base sm:text-xl font-black text-white inline-block pb-1 border-b-2 border-orange-500">Destacados de Temporada</h2>
                 <p class="text-xs sm:text-sm text-neutral-400 pt-1">Explora nuestras colecciones especiales diseñadas para cada proyecto.</p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-48 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
-                    <img id="pub1-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-44 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                    <img id="pub1-img" src="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
                     <video id="pub1-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub1-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
@@ -208,8 +208,8 @@
                     </div>
                 </div>
 
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-48 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
-                    <img id="pub2-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-44 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                    <img id="pub2-img" src="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
                     <video id="pub2-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub2-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
@@ -222,8 +222,8 @@
                     </div>
                 </div>
 
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-48 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
-                    <img id="pub3-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-44 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                    <img id="pub3-img" src="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="">
                     <video id="pub3-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub3-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
@@ -256,7 +256,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-7 mb-8">
             <div class="space-y-2.5">
                 <div class="flex items-center gap-2">
-                    <img id="footer-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-9 w-auto bg-neutral-900 border border-neutral-800 p-1 rounded-lg">
+                    <img id="footer-logo" src="./logo.png" onerror="this.onerror=null; this.src='/img/logo.png';" alt="Logo" class="h-9 w-auto bg-neutral-900 border border-neutral-800 p-1 rounded-lg">
                     <span id="footer-nombre-empresa" class="text-white font-extrabold text-sm sm:text-lg">TIENDA</span>
                 </div>
                 <p id="footer-descripcion" class="text-xs text-neutral-400 leading-relaxed">
@@ -284,7 +284,7 @@
                 <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-3 border-l-2 border-orange-500 pl-2">Información Legal</h4>
                 <ul class="space-y-2 text-xs">
                     <li><a href="#" class="hover:text-orange-400 transition">Términos y Condiciones</a></li>
-                    <li><a href="/web/lopdp.html" target="_blank" class="hover:text-orange-400 transition">Políticas de Privacidad y LOPDP</a></li>
+                    <li><a href="./lopdp.html" target="_blank" class="hover:text-orange-400 transition">Políticas de Privacidad y LOPDP</a></li>
                     <li><a href="#" class="hover:text-orange-400 transition">Envíos y Devoluciones</a></li>
                     <li><a href="#" class="hover:text-orange-400 transition">Preguntas Frecuentes (FAQ)</a></li>
                 </ul>
@@ -437,9 +437,9 @@
                 <input type="checkbox" id="check_lopdp" required style="margin-top: 2px; width: 16px; height: 16px; cursor: pointer; accent-color: #ea580c; flex-shrink:0;">
                 <label for="check_lopdp" style="font-size:12px; color:#d4d4d4; line-height:1.45; cursor:pointer;">
                     He leído y acepto los
-                    <a href="/web/lopdp.html" target="_blank" style="color:#fb923c; font-weight:bold; text-decoration:underline;">Términos y Condiciones</a>
+                    <a href="./lopdp.html" target="_blank" style="color:#fb923c; font-weight:bold; text-decoration:underline;">Términos y Condiciones</a>
                     y autorizo el tratamiento de mis datos personales según la
-                    <a href="/web/lopdp.html" target="_blank" style="color:#fb923c; font-weight:bold; text-decoration:underline;">Ley Orgánica de Protección de Datos Personales (LOPDP)</a>.
+                    <a href="./lopdp.html" target="_blank" style="color:#fb923c; font-weight:bold; text-decoration:underline;">Ley Orgánica de Protección de Datos Personales (LOPDP)</a>.
                 </label>
             </div>
 
@@ -624,7 +624,7 @@
     }
 </script>
 
-<script src="/js/tienda.js"></script>
+<script src="./tienda.js"></script>
 <script async src="//www.instagram.com/embed.js"></script>
 </body>
 </html>
