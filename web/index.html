@@ -8,30 +8,20 @@
     <!-- FAVICON OFICIAL -->
     <link rel="icon" type="image/png" href="/img/logo.png">
 
-    <!-- Tailwind CSS & FontAwesome -->
+    <!-- Tailwind CSS, FontAwesome y Estilos de Tienda -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-
-    <style>
-        body {
-            background-color: #0a0a0c;
-            color: #f5f5f5;
-            overflow-x: hidden;
-        }
-        .dropdown:hover .dropdown-menu { display: block; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    </style>
+    <link rel="stylesheet" href="/css/tienda.css">
 </head>
 <body class="bg-neutral-950 text-neutral-100 antialiased">
 
 <div class="bg-neutral-950 text-neutral-100 min-h-screen">
     <!-- 1. BARRA SUPERIOR PROMOCIONAL -->
-    <div class="bg-black text-orange-400 border-b border-neutral-800 text-[11px] sm:text-xs py-1.5 px-3 text-center font-semibold tracking-wide flex justify-center items-center gap-2">
+    <div class="bg-black text-orange-400 border-b border-neutral-800 text-xs py-1.5 px-3 text-center font-semibold tracking-wide flex justify-center items-center gap-2">
         <span>⚡ PAGOS SEGUROS Y ENVÍOS A TODO EL PAÍS</span>
     </div>
 
-    <!-- CONTENEDOR FIJO SUPERIOR: Menú + Barra de Categorías -->
+    <!-- CONTENEDOR FIJO SUPERIOR: Menú + Buscador + Categorías -->
     <div class="sticky top-0 z-40 bg-neutral-950/95 backdrop-blur-xs shadow-md border-b border-neutral-800">
         <!-- 2. ENCABEZADO PRINCIPAL -->
         <header class="bg-neutral-950 border-b border-neutral-800">
@@ -39,10 +29,11 @@
                 <div class="flex items-center justify-between h-16 sm:h-20 gap-2">
                     <div class="flex items-center min-w-0">
                         <a href="#" onclick="irAInicio()" class="flex items-center py-1.5 cursor-pointer shrink-0">
-                            <img id="header-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-10 sm:h-16 w-auto max-w-[130px] sm:max-w-none object-contain transition-transform hover:scale-105">
+                            <img id="header-logo" src="/img/logo.png" onerror="this.onerror=null; this.src='../img/logo.png';" alt="Logo" class="h-10 sm:h-16 w-auto max-w-[140px] sm:max-w-none object-contain transition-transform hover:scale-105">
                         </a>
                     </div>
 
+                    <!-- Menú Escritorio -->
                     <nav class="hidden md:flex items-center space-x-6 text-sm font-semibold text-neutral-200">
                         <a href="#" onclick="irAInicio()" class="hover:text-orange-500 transition cursor-pointer">INICIO</a>
 
@@ -74,14 +65,19 @@
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-neutral-400"></i>
                         </div>
 
-                        <button onclick="gestionarClicCuenta()" id="btn-cuenta-nav" class="relative p-2 sm:p-2.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 rounded-full transition flex items-center justify-center gap-1.5 sm:px-3 cursor-pointer">
-                            <i class="fa-solid fa-user text-xs sm:text-sm text-sky-400"></i>
+                        <button onclick="gestionarClicCuenta()" id="btn-cuenta-nav" class="relative p-2.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 rounded-full transition flex items-center justify-center gap-1.5 sm:px-3 cursor-pointer">
+                            <i class="fa-solid fa-user text-sm text-sky-400"></i>
                             <span id="nombre-usuario-nav" class="text-xs font-bold hidden sm:inline">Mi Cuenta</span>
                         </button>
 
-                        <button onclick="toggleCarrito()" class="relative p-2 sm:p-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-orange-400 border border-orange-500/30 rounded-full transition flex items-center justify-center cursor-pointer">
+                        <button onclick="toggleCarrito()" class="relative p-2.5 bg-orange-600/15 hover:bg-orange-600/25 text-orange-400 border border-orange-500/30 rounded-full transition flex items-center justify-center cursor-pointer">
                             <i class="fa-solid fa-bag-shopping text-base sm:text-xl"></i>
-                            <span id="cart-count" class="absolute -top-1 -right-1 bg-orange-600 text-white text-[10px] font-extrabold rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center shadow-xs">0</span>
+                            <span id="cart-count" class="absolute -top-1 -right-1 bg-orange-600 text-white text-[11px] font-extrabold rounded-full w-5 h-5 flex items-center justify-center shadow-xs">0</span>
+                        </button>
+
+                        <!-- Botón Menú 3 Puntitos (solo móvil) -->
+                        <button onclick="toggleMenuMobilePuntos()" id="btn-menu-mobile-puntos" aria-label="Abrir menú" class="md:hidden relative p-2.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 rounded-full transition flex items-center justify-center cursor-pointer">
+                            <i class="fa-solid fa-ellipsis-vertical text-base"></i>
                         </button>
                     </div>
                 </div>
@@ -90,9 +86,33 @@
                 <div class="pb-2.5 sm:hidden">
                     <div class="relative">
                         <input type="text" id="input-busqueda-mobile" onkeyup="buscarProductoMobile()" placeholder="Buscar producto o SKU..."
-                            class="w-full bg-neutral-900 text-xs text-neutral-100 placeholder-neutral-500 rounded-full pl-8 pr-4 py-2 border border-neutral-800 focus:border-orange-500 outline-none">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-neutral-400"></i>
+                            class="w-full bg-neutral-900 text-xs text-neutral-100 placeholder-neutral-500 rounded-full pl-9 pr-4 py-2 border border-neutral-800 focus:border-orange-500 outline-none">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-xs text-neutral-400"></i>
                     </div>
+                </div>
+            </div>
+
+            <!-- Menú Desplegable de 3 Puntitos (solo móvil) -->
+            <div id="menu-mobile-puntos" class="hidden md:hidden bg-neutral-950 border-t border-neutral-800 px-4 py-3 space-y-1 shadow-2xl">
+                <button onclick="irAInicio(); cerrarMenuMobilePuntos();" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-neutral-200 hover:bg-neutral-900 hover:text-orange-400 flex items-center gap-2.5 cursor-pointer">
+                    <span>🏠</span><span>Inicio</span>
+                </button>
+                <button onclick="filtrarCategoria('TODAS'); cerrarMenuMobilePuntos();" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-neutral-200 hover:bg-neutral-900 hover:text-orange-400 flex items-center gap-2.5 cursor-pointer">
+                    <span>✨</span><span>Todo el Catálogo</span>
+                </button>
+                <button onclick="filtrarCategoria('LIQUIDACION'); cerrarMenuMobilePuntos();" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-orange-400 hover:bg-neutral-900 flex items-center gap-2.5 cursor-pointer">
+                    <span>🔥</span><span>Liquidación</span>
+                </button>
+                <button onclick="filtrarCategoria('OFERTAS'); cerrarMenuMobilePuntos();" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-sky-400 hover:bg-neutral-900 flex items-center gap-2.5 cursor-pointer">
+                    <span>🏷️</span><span>Ofertas</span>
+                </button>
+                <button onclick="filtrarCategoria('NEW'); cerrarMenuMobilePuntos();" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-amber-400 hover:bg-neutral-900 flex items-center gap-2.5 cursor-pointer">
+                    <span>⚡</span><span>New</span>
+                </button>
+
+                <div class="border-t border-neutral-800 my-2 pt-2">
+                    <span class="px-3 text-xs font-extrabold uppercase tracking-wider text-neutral-400 block mb-1.5">Categorías</span>
+                    <div id="mobile-categorias-dinamico" class="space-y-1 max-h-60 overflow-y-auto no-scrollbar"></div>
                 </div>
             </div>
         </header>
@@ -101,11 +121,11 @@
         <div class="bg-neutral-950 border-b border-neutral-800 py-2.5 relative">
             <div class="max-w-7xl mx-auto px-2 relative flex items-center">
                 <button onclick="scrollCategorias(-180)" class="absolute left-1 z-20 w-7 h-7 rounded-full bg-neutral-900 shadow-md border border-neutral-700 flex items-center justify-center text-neutral-200 hover:text-orange-500 hover:scale-110 transition shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
                 <div id="categorias-scroll" class="overflow-x-auto no-scrollbar scroll-smooth flex items-center space-x-3 sm:space-x-4 py-1 px-8 w-full select-none"></div>
                 <button onclick="scrollCategorias(180)" class="absolute right-1 z-20 w-7 h-7 rounded-full bg-neutral-900 shadow-md border border-neutral-700 flex items-center justify-center text-neutral-200 hover:text-orange-500 hover:scale-110 transition shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-chevron-right text-[11px]"></i>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
                 </button>
             </div>
         </div>
@@ -114,42 +134,42 @@
     <!-- 4. CONTENEDOR DE BIENVENIDA / INICIO -->
     <div id="secciones-intro-container">
         <!-- Hero Slider -->
-        <section class="relative bg-neutral-900 text-white overflow-hidden shadow-2xl border border-neutral-800 sm:rounded-3xl max-w-7xl mx-auto my-3 h-[260px] sm:h-[340px]">
+        <section class="relative bg-neutral-900 text-white overflow-hidden shadow-2xl border border-neutral-800 sm:rounded-3xl max-w-7xl mx-auto my-3 h-60 sm:h-80 lg:h-[420px]">
             <div id="hero-slider-container" class="relative w-full h-full"></div>
-            <div id="hero-dots-container" class="absolute bottom-2.5 left-0 right-0 z-20 flex justify-center gap-2"></div>
+            <div id="hero-dots-container" class="absolute bottom-3 left-0 right-0 z-20 flex justify-center gap-2"></div>
         </section>
 
         <!-- Sección 1 -->
-        <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center bg-neutral-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-neutral-800 shadow-md">
-                <div class="relative rounded-2xl overflow-hidden bg-neutral-950 shadow-inner min-h-[210px] sm:h-[280px] flex items-center justify-center border border-neutral-800 p-2">
-                    <img id="home-historia-img" src="" alt="Historia" class="w-full h-full max-h-[260px] object-contain rounded-xl">
-                    <video id="home-historia-video" class="w-full h-full max-h-[260px] object-contain rounded-xl hidden" autoplay muted loop playsinline controls>
+        <section class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center bg-neutral-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-neutral-800 shadow-md">
+                <div class="relative rounded-2xl overflow-hidden bg-neutral-950 shadow-inner min-h-[220px] sm:h-[290px] flex items-center justify-center border border-neutral-800 p-2">
+                    <img id="home-historia-img" src="" alt="Historia" class="w-full h-full max-h-[270px] object-contain rounded-xl">
+                    <video id="home-historia-video" class="w-full h-full max-h-[270px] object-contain rounded-xl hidden" autoplay muted loop playsinline controls>
                         <source id="home-historia-video-source" src="" type="video/mp4">
                     </video>
                 </div>
-                <div class="space-y-2">
-                    <span id="sec1-subtitulo" class="inline-block bg-orange-600/15 text-orange-400 border border-orange-500/30 text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider"></span>
-                    <h2 id="sec1-titulo" class="text-base sm:text-xl font-black text-white"></h2>
+                <div class="space-y-2.5">
+                    <span id="sec1-subtitulo" class="inline-block bg-orange-600/15 text-orange-400 border border-orange-500/30 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider"></span>
+                    <h2 id="sec1-titulo" class="text-lg sm:text-xl font-black text-white"></h2>
                     <p id="sec1-p1" class="text-xs sm:text-sm text-neutral-300 leading-relaxed"></p>
-                    <p id="sec1-p2" class="text-xs text-neutral-400 leading-relaxed"></p>
-                    <div class="p-2.5 bg-neutral-950 border-l-4 border-orange-500 rounded-r-xl">
-                        <p id="sec1-p3" class="text-xs font-bold text-sky-400"></p>
+                    <p id="sec1-p2" class="text-xs sm:text-sm text-neutral-400 leading-relaxed"></p>
+                    <div class="p-3 bg-neutral-950 border-l-4 border-orange-500 rounded-r-xl">
+                        <p id="sec1-p3" class="text-xs sm:text-sm font-bold text-sky-400"></p>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- Sección 2 -->
-        <section class="bg-neutral-950 py-4 my-2 border-y border-neutral-800">
-            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-                <div class="text-center max-w-xl mx-auto mb-4 space-y-0.5">
+        <section class="bg-neutral-950 py-5 my-2 border-y border-neutral-800">
+            <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+                <div class="text-center max-w-xl mx-auto mb-4 space-y-1">
                     <span class="text-orange-500 font-bold text-xs uppercase tracking-wider">Comunidad y Confianza</span>
-                    <h2 class="text-base sm:text-xl font-black text-white">Novedades y Directos</h2>
-                    <p class="text-xs text-neutral-400">Sigue nuestras publicaciones diarias y conéctate a nuestras transmisiones en vivo.</p>
+                    <h2 class="text-lg sm:text-xl font-black text-white">Novedades y Directos</h2>
+                    <p class="text-xs sm:text-sm text-neutral-400">Sigue nuestras publicaciones diarias y conéctate a nuestras transmisiones en vivo.</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl sm:rounded-3xl p-3 flex flex-col items-center justify-center shadow-md overflow-hidden min-h-[260px] sm:min-h-[340px]">
+                    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl sm:rounded-3xl p-3.5 flex flex-col items-center justify-center shadow-md overflow-hidden min-h-[260px] sm:min-h-[340px]">
                         <div id="instagram-embed-container" class="w-full flex justify-center overflow-y-auto max-h-[300px] no-scrollbar"></div>
                     </div>
                     <div class="bg-neutral-900 text-white border border-neutral-800 rounded-2xl sm:rounded-3xl p-5 flex flex-col items-center justify-center text-center space-y-3 shadow-md min-h-[240px] sm:min-h-[340px]">
@@ -158,9 +178,9 @@
                         </div>
                         <div class="space-y-1">
                             <h3 class="text-sm sm:text-base font-bold text-sky-400">¡Conéctate a TikTok Live!</h3>
-                            <p class="text-xs text-neutral-300 max-w-xs">Resolvemos tus dudas sobre modelos, especificaciones y entregas en tiempo real.</p>
+                            <p class="text-xs sm:text-sm text-neutral-300 max-w-xs">Resolvemos tus dudas sobre modelos, especificaciones y entregas en tiempo real.</p>
                         </div>
-                        <a id="sec2-tk-btn" href="https://tiktok.com" target="_blank" class="inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
+                        <a id="sec2-tk-btn" href="https://tiktok.com" target="_blank" class="inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shadow-md">
                             Abrir Transmisión en Vivo →
                         </a>
                     </div>
@@ -169,50 +189,50 @@
         </section>
 
         <!-- Sección 3 -->
-        <section class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4">
-            <div class="text-center max-w-xl mx-auto mb-4 space-y-0.5">
+        <section class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4">
+            <div class="text-center max-w-xl mx-auto mb-4 space-y-1">
                 <span class="text-orange-500 font-bold text-xs uppercase tracking-wider">Promociones y Estilos</span>
-                <h2 class="text-base sm:text-xl font-black text-white inline-block pb-1 border-b-2 border-orange-500">Destacados de Temporada</h2>
-                <p class="text-xs text-neutral-400 pt-1">Explora nuestras colecciones especiales diseñadas para cada proyecto.</p>
+                <h2 class="text-lg sm:text-xl font-black text-white inline-block pb-1 border-b-2 border-orange-500">Destacados de Temporada</h2>
+                <p class="text-xs sm:text-sm text-neutral-400 pt-1">Explora nuestras colecciones especiales diseñadas para cada proyecto.</p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-52 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
                     <img id="pub1-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Publi 1">
                     <video id="pub1-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub1-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
-                        <span id="pub1-tag" class="bg-orange-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase"></span>
-                        <h3 id="pub1-titulo" class="text-sm font-black leading-snug text-sky-400"></h3>
-                        <p id="pub1-desc" class="text-[11px] text-neutral-300 line-clamp-2"></p>
-                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-0.5 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
+                        <span id="pub1-tag" class="bg-orange-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase inline-block"></span>
+                        <h3 id="pub1-titulo" class="text-sm sm:text-base font-black leading-snug text-sky-400"></h3>
+                        <p id="pub1-desc" class="text-xs text-neutral-300 line-clamp-2"></p>
+                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-1 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
                             <span id="pub1-link">Ver Colección →</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-52 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
                     <img id="pub2-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Publi 2">
                     <video id="pub2-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub2-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
-                        <span id="pub2-tag" class="bg-orange-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase"></span>
-                        <h3 id="pub2-titulo" class="text-sm font-black leading-snug text-sky-400"></h3>
-                        <p id="pub2-desc" class="text-[11px] text-neutral-300 line-clamp-2"></p>
-                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-0.5 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
+                        <span id="pub2-tag" class="bg-orange-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase inline-block"></span>
+                        <h3 id="pub2-titulo" class="text-sm sm:text-base font-black leading-snug text-sky-400"></h3>
+                        <p id="pub2-desc" class="text-xs text-neutral-300 line-clamp-2"></p>
+                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-1 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
                             <span id="pub2-link">Ver Modelos →</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-52 sm:h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
+                <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md group h-56 flex flex-col justify-end p-4 bg-neutral-900 border border-neutral-800 text-white">
                     <img id="pub3-img" src="" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Publi 3">
                     <video id="pub3-video" class="absolute inset-0 w-full h-full object-cover hidden" autoplay muted loop playsinline><source id="pub3-video-source" src="" type="video/mp4"></video>
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent"></div>
                     <div class="relative z-10 space-y-1">
-                        <span id="pub3-tag" class="bg-orange-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase"></span>
-                        <h3 id="pub3-titulo" class="text-sm font-black leading-snug text-sky-400"></h3>
-                        <p id="pub3-desc" class="text-[11px] text-neutral-300 line-clamp-2"></p>
-                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-0.5 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
+                        <span id="pub3-tag" class="bg-orange-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase inline-block"></span>
+                        <h3 id="pub3-titulo" class="text-sm sm:text-base font-black leading-snug text-sky-400"></h3>
+                        <p id="pub3-desc" class="text-xs text-neutral-300 line-clamp-2"></p>
+                        <button onclick="filtrarCategoria('TODAS')" class="inline-block pt-1 text-xs font-bold text-orange-400 hover:text-orange-300 transition cursor-pointer">
                             <span id="pub3-link">Descubrir →</span>
                         </button>
                     </div>
@@ -222,12 +242,12 @@
     </div>
 
     <!-- 5. CATÁLOGO GENERAL -->
-    <main id="catalogo" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8" style="display: none;">
+    <main id="catalogo" class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8" style="display: none;">
         <div class="flex items-center justify-between mb-5 pb-3 border-b border-neutral-800 gap-2">
             <h2 id="titulo-categoria" class="text-base sm:text-lg font-black text-white uppercase">Catálogo de Productos</h2>
-            <span id="total-productos" class="text-xs font-bold text-neutral-300 bg-neutral-900 border border-neutral-800 px-3 py-1 rounded-full shrink-0">0 modelos</span>
+            <span id="total-productos" class="text-xs sm:text-sm font-bold text-neutral-300 bg-neutral-900 border border-neutral-800 px-3 py-1 rounded-full shrink-0">0 modelos</span>
         </div>
-        <div id="catalog-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4"></div>
+        <div id="catalog-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4"></div>
         <div id="secciones-secundarias-container"></div>
     </main>
 </div>
@@ -282,7 +302,7 @@
             </div>
         </div>
 
-        <div class="border-t border-neutral-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-neutral-500">
+        <div class="border-t border-neutral-800 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-500">
             <p id="footer-copyright">Todos los derechos reservados.</p>
             <p class="mt-2 sm:mt-0">Atención en línea y despacho de pedidos.</p>
         </div>
@@ -328,7 +348,7 @@
     </div>
 </div>
 
-<!-- MODAL CHECKOUT (VISITANTES Y CLIENTES FRECUENTES) -->
+<!-- MODAL CHECKOUT -->
 <div id="modalWhatsAppCheckout" style="display:none; position:fixed; z-index:9999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; padding:12px;">
     <div style="background:#141417; color:#f5f5f5; border:1px solid #262626; padding:20px; border-radius:14px; width:100%; max-width:500px; max-height:90vh; overflow-y:auto; box-shadow: 0 4px 25px rgba(0,0,0,0.6);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
@@ -337,7 +357,6 @@
         </div>
 
         <form id="formCheckoutWapp">
-            <!-- MODALIDAD DE PAGO (PLAN ACUMULATIVO) -->
             <div class="mb-4 p-3 bg-neutral-950 border border-neutral-800 rounded-xl" style="margin-bottom:15px;">
                 <label style="font-size:12px; font-weight:bold; color:#ffffff; display:block; margin-bottom:6px;">Modalidad de Pago:</label>
                 <div style="display:flex; flex-wrap:wrap; gap:12px;">
@@ -352,7 +371,7 @@
                 </div>
 
                 <div id="contenedor-plan-acumulativo" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid #262626;">
-                    <p style="font-size:11px; color:#a3a3a3; margin:0 0 8px 0;">Aparta tu pedido abonando una parte y completa el saldo poco a poco.</p>
+                    <p style="font-size:12px; color:#a3a3a3; margin:0 0 8px 0;">Aparta tu pedido abonando una parte y completa el saldo poco a poco.</p>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                         <span style="font-size:12px; font-weight:bold; color:#d4d4d4;">Monto de tu Abono Inicial ($):</span>
                         <input type="number" id="input-abono-inicial" value="0.00" min="1" step="0.01"
@@ -366,7 +385,6 @@
                 </div>
             </div>
 
-            <!-- 1. DATOS DE FACTURACIÓN E IDENTIFICACIÓN -->
             <h4 style="margin:0 0 8px 0; color:#38bdf8; font-size:13px; font-weight:bold; border-bottom:1px solid #262626; padding-bottom:4px;">1. Datos de Facturación e Identificación</h4>
             <div style="margin-bottom:10px; display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
                 <div>
@@ -379,7 +397,6 @@
                 </div>
             </div>
 
-            <!-- 2. DATOS DE CONTACTO Y PERSONALES -->
             <h4 style="margin:15px 0 8px 0; color:#38bdf8; font-size:13px; font-weight:bold; border-bottom:1px solid #262626; padding-bottom:4px;">2. Datos Personales y Contacto</h4>
             <div style="margin-bottom:10px;">
                 <label style="font-size:12px; font-weight:bold; color:#d4d4d4;">Nombre Completo:</label>
@@ -396,7 +413,6 @@
                 </div>
             </div>
 
-            <!-- 3. DATOS DE ENVÍO -->
             <h4 style="margin:15px 0 8px 0; color:#38bdf8; font-size:13px; font-weight:bold; border-bottom:1px solid #262626; padding-bottom:4px;">3. Datos de Envío</h4>
             <div style="margin-bottom:10px; display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
                 <div>
@@ -419,13 +435,12 @@
 
             <div style="margin-bottom:15px; background:#0a0a0c; padding:12px; border-radius:8px; border:1px dashed #404040;">
                 <label style="font-size:12px; font-weight:bold; color:#ffffff; display:block; margin-bottom:4px;">📸 Subir Comprobante de Pago / Abono:</label>
-                <input type="file" id="wapp_comprobante" accept="image/*,application/pdf" style="width:100%; font-size:11px; color:#d4d4d4;">
+                <input type="file" id="wapp_comprobante" accept="image/*,application/pdf" style="width:100%; font-size:12px; color:#d4d4d4;">
             </div>
 
-            <!-- CHECKBOX OBLIGATORIO LOPDP -->
             <div style="margin: 15px 0; padding: 10px; background: rgba(234,88,12,0.1); border: 1px solid rgba(234,88,12,0.35); border-radius: 8px; display: flex; align-items: flex-start; gap: 8px;">
                 <input type="checkbox" id="check_lopdp" required style="margin-top: 2px; width: 16px; height: 16px; cursor: pointer; accent-color: #ea580c; flex-shrink:0;">
-                <label for="check_lopdp" style="font-size:11px; color:#d4d4d4; line-height:1.4; cursor:pointer;">
+                <label for="check_lopdp" style="font-size:12px; color:#d4d4d4; line-height:1.45; cursor:pointer;">
                     He leído y acepto los
                     <a href="/web/lopdp.html" target="_blank" style="color:#fb923c; font-weight:bold; text-decoration:underline;">Términos y Condiciones</a>
                     y autorizo el tratamiento de mis datos personales según la
@@ -433,20 +448,18 @@
                 </label>
             </div>
 
-            <!-- OPCIÓN 1: Transferencia o Depósito (2 Botones de Envío) -->
             <div style="margin-top:15px; border-top:1px solid #262626; padding-top:12px;">
                 <h4 style="font-size:12px; font-weight:bold; color:#d4d4d4; margin-bottom:8px;">Opción 1: Enviar Comprobante (Transferencia / Depósito)</h4>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                    <button type="button" onclick="procesarPedidoWhatsApp(event)" style="background: #16a34a; color: white; border:none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+                    <button type="button" onclick="procesarPedidoWhatsApp(event)" style="background: #16a34a; color: white; border:none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
                         <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
                     </button>
-                    <button type="button" onclick="procesarPedidoCorreo(event)" style="background: #0284c7; color: white; border:none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+                    <button type="button" onclick="procesarPedidoCorreo(event)" style="background: #0284c7; color: white; border:none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
                         <i class="fa-solid fa-envelope text-sm"></i> Correo
                     </button>
                 </div>
             </div>
 
-            <!-- OPCIÓN 2: Pago con Tarjeta (PAYMENTEZ) -->
             <div style="margin-top:12px; border-top:1px solid #262626; padding-top:12px;">
                 <h4 style="font-size:12px; font-weight:bold; color:#d4d4d4; margin-bottom:8px;">Opción 2: Pago Seguro Online</h4>
                 <button type="button" onclick="procesarPagoPaymentez(event)" style="width:100%; background: #ea580c; color: white; border:none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
@@ -457,7 +470,7 @@
     </div>
 </div>
 
-<!-- MODAL DE AUTENTICACIÓN (CLIENTES FRECUENTES / SUBDISTRIBUIDORES) -->
+<!-- MODAL DE AUTENTICACIÓN -->
 <div id="modal-auth" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
     <div class="bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto no-scrollbar">
         <button onclick="cerrarModalAuth()" class="absolute top-4 right-4 text-neutral-400 hover:text-white text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
@@ -511,7 +524,7 @@
                                class="w-full bg-neutral-950 text-white text-xs rounded-xl p-2.5 pr-10 border border-neutral-800 outline-none focus:border-orange-500">
                         <button type="button" onclick="toggleVisibilidadPassword('reg-password', 'ico-reg-eye')" class="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-200 text-xs cursor-pointer"><i class="fa-solid fa-eye" id="ico-reg-eye"></i></button>
                     </div>
-                    <p class="text-[10px] text-neutral-400 mt-1">Mín. 8 caracteres: mayúscula, minúscula, número y carácter especial (ej: !@#$%*).</p>
+                    <p class="text-xs text-neutral-400 mt-1">Mín. 8 caracteres: mayúscula, minúscula, número y carácter especial (ej: !@#$%*).</p>
                 </div>
                 <div>
                     <label class="text-xs font-bold text-neutral-300 block mb-1">Confirmar Contraseña</label>
@@ -544,16 +557,15 @@
             <div>
                 <h3 class="text-base font-extrabold text-white" id="perfil-nombre">Nombre de Usuario</h3>
                 <p class="text-xs text-neutral-400" id="perfil-correo"></p>
-                <p class="text-[11px] font-bold text-sky-400 mt-0.5" id="perfil-estado-mayorista">Tarifa Regular</p>
+                <p class="text-xs font-bold text-sky-400 mt-0.5" id="perfil-estado-mayorista">Tarifa Regular</p>
             </div>
         </div>
 
-        <!-- PROGRAMA MAYORISTA: SOLICITAR Y ACTIVAR CÓDIGO -->
         <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5 mb-4 space-y-3">
             <div class="flex items-center justify-between">
                 <h4 class="text-xs font-bold text-orange-400 uppercase tracking-wider">🏷️ Cuenta Mayorista / Código</h4>
                 <button type="button" onclick="solicitarCodigoMayorista()" id="btn-solicitar-mayorista"
-                    class="bg-neutral-800 hover:bg-orange-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                    class="bg-neutral-800 hover:bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
                     Solicitar Código
                 </button>
             </div>
@@ -565,7 +577,7 @@
                     Activar
                 </button>
             </div>
-            <p id="mensaje-mayorista-perfil" class="text-[11px] text-neutral-400 hidden"></p>
+            <p id="mensaje-mayorista-perfil" class="text-xs text-neutral-400 hidden"></p>
         </div>
 
         <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider mb-3">📦 Mis Pedidos y Compras Anteriores</h4>
@@ -620,8 +632,8 @@
     }
 </script>
 
-<!-- ARCHIVO JS PRINCIPAL (ÚNICO) -->
-<script src="tienda.js"></script>
+<!-- ARCHIVO JS PRINCIPAL -->
+<script src="/js/tienda.js"></script>
 <script async src="//www.instagram.com/embed.js"></script>
 </body>
 </html>
