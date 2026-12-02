@@ -17,29 +17,47 @@ body {
     scrollbar-width: none;
 }
 
-/* Modal de producto compacto y equilibrado en móvil y web */
-#modal-producto .modal-thumbs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+/* Modal de producto: mismo lenguaje visual en móvil y escritorio */
+#modal-producto .modal-media-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
 }
 
-#modal-producto .modal-main-frame {
-    height: 240px;
-    max-height: 36vh;
+#modal-producto .modal-thumbs-col {
+    width: 68px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 290px;
+    overflow-y: auto;
+}
+
+#modal-producto .modal-main-stage {
+    flex: 1;
+    min-width: 0;
+    height: 290px;
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: #0a0a0c;
+    border: 1px solid #262626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
 }
 
 @media (min-width: 768px) {
-    #modal-producto .modal-thumbs-grid {
-        display: flex;
-        flex-direction: column;
+    #modal-producto .modal-thumbs-col {
+        width: 84px;
         gap: 10px;
         max-height: 460px;
     }
 
-    #modal-producto .modal-main-frame {
-        height: 440px;
-        max-height: 68vh;
+    #modal-producto .modal-main-stage {
+        height: 460px;
+        padding: 12px;
     }
 }
 

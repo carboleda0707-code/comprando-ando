@@ -702,15 +702,15 @@ function abrirModal(productoId) {
         const itemUrl = obtenerRutaImagenProducto(item.url);
         if (item.tipo === 'img') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', false)" type="button" class="w-full md:w-20 h-20 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer bg-neutral-950 p-1 flex items-center justify-center">
+                <button onclick="cambiarMediaModal('${itemUrl}', false)" type="button" class="w-full h-16 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer bg-neutral-950 p-1 flex items-center justify-center">
                     <img src="${itemUrl}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain rounded-lg" alt="${productoSeleccionado.nombre}">
                 </button>
             `;
         } else if (item.tipo === 'video') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', true)" type="button" class="w-full md:w-20 h-20 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative">
-                    <i class="fa-solid fa-play text-base"></i>
-                    <span class="absolute bottom-0 inset-x-0 text-[10px] bg-black/85 text-white text-center font-bold py-0.5">VIDEO</span>
+                <button onclick="cambiarMediaModal('${itemUrl}', true)" type="button" class="w-full h-16 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative">
+                    <i class="fa-solid fa-play text-sm md:text-base"></i>
+                    <span class="absolute bottom-0 inset-x-0 text-[9px] md:text-[10px] bg-black/85 text-white text-center font-bold py-0.5">VIDEO</span>
                 </button>
             `;
         }
@@ -730,14 +730,19 @@ function abrirModal(productoId) {
     const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : fallbackSvg;
 
     const contenido = `
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-5 items-start">
-            <div class="md:col-span-2 modal-thumbs-grid overflow-x-auto md:overflow-y-auto no-scrollbar order-1">
-                ${thumbsHTML}
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start">
+            <!-- Columna izquierda (miniaturas + imagen principal en fila en móvil; miniaturas + imagen en escritorio) -->
+            <div class="md:col-span-7 modal-media-row">
+                <div class="modal-thumbs-col no-scrollbar">
+                    ${thumbsHTML}
+                </div>
+                <div class="modal-main-stage" id="modal-visor-principal">
+                    <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="max-w-full max-h-full w-auto h-auto object-contain transition-all duration-300" alt="${productoSeleccionado.nombre}">
+                </div>
             </div>
-            <div class="md:col-span-5 modal-main-frame relative bg-neutral-950 rounded-2xl overflow-hidden border border-neutral-800 flex items-center justify-center p-2.5 order-2" id="modal-visor-principal">
-                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="max-w-full max-h-full w-auto h-auto object-contain transition-all duration-300" alt="${productoSeleccionado.nombre}">
-            </div>
-            <div class="md:col-span-5 space-y-3 order-3">
+
+            <!-- Panel derecho de selección y compra -->
+            <div class="md:col-span-5 space-y-3">
                 <div class="space-y-1 pr-6">
                     <span class="text-[11px] font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-md inline-block">${productoSeleccionado.categoria}</span>
                     <h3 class="text-sm sm:text-base font-extrabold text-white leading-snug">${productoSeleccionado.nombre}</h3>
