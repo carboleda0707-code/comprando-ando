@@ -17,6 +17,32 @@ body {
     scrollbar-width: none;
 }
 
+/* Modal de producto compacto y equilibrado en móvil y web */
+#modal-producto .modal-thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#modal-producto .modal-main-frame {
+    height: 240px;
+    max-height: 36vh;
+}
+
+@media (min-width: 768px) {
+    #modal-producto .modal-thumbs-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 460px;
+    }
+
+    #modal-producto .modal-main-frame {
+        height: 440px;
+        max-height: 68vh;
+    }
+}
+
 /* Ajustes responsivos para pantallas móviles estándar (<= 640px) */
 @media (max-width: 640px) {
     body {

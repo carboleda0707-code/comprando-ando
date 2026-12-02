@@ -67,7 +67,7 @@ function renderizarSliderInicialSeguro() {
         titulo: "Calidad y Respaldo en Cada Pedido",
         descripcion: "Explora nuestras categorías, ofertas y novedades con envío a todo el país.",
         btn_texto: "Ver Catálogo →",
-        imagen: "/img/logo.png"
+        imagen: "./logo.png"
     };
 
     sliderContainer.innerHTML = `
@@ -154,7 +154,7 @@ async function cargarSeccionInicio() {
 async function cargarConfiguracionHomeDinamica() {
     const fallbackSvg = construirSvgFallback();
     const slidesDefault = [
-        { tag: "Nueva Colección", titulo: "Calidad y Estilo en Cada Detalle", descripcion: "Descubre nuestra selección destacada con disponibilidad inmediata.", btn_texto: "Ver Colección →", imagen: "/img/logo.png" }
+        { tag: "Nueva Colección", titulo: "Calidad y Estilo en Cada Detalle", descripcion: "Descubre nuestra selección destacada con disponibilidad inmediata.", btn_texto: "Ver Colección →", imagen: "./logo.png" }
     ];
 
     let slidesUsar = slidesDefault;
@@ -170,7 +170,7 @@ async function cargarConfiguracionHomeDinamica() {
                     const slide = dataGlobal.sec05[`slide${i}`];
                     if (slide && slide.titulo) {
                         let rawImg = slide.imagen || "";
-                        let imgUrl = rawImg ? obtenerRutaImagenProducto(rawImg) : "/img/logo.png";
+                        let imgUrl = rawImg ? obtenerRutaImagenProducto(rawImg) : "./logo.png";
                         slidesDinamicos.push({
                             tag: slide.tag || "Colección",
                             titulo: slide.titulo,
@@ -226,9 +226,12 @@ async function cargarConfiguracionHomeDinamica() {
 
         const mediaName = s1.multimedia || "banner_historia.jpg";
         const mediaUrl = obtenerRutaImagenProducto(mediaName);
+        const mediaBox = document.getElementById('historia-media-box');
         const imgElem = document.getElementById('home-historia-img');
         const vidElem = document.getElementById('home-historia-video');
         const sourceElem = document.getElementById('home-historia-video-source');
+
+        if (mediaBox) mediaBox.style.display = 'flex';
 
         if (mediaName.endsWith('.mp4')) {
             if (imgElem) imgElem.style.display = 'none';
@@ -237,8 +240,7 @@ async function cargarConfiguracionHomeDinamica() {
             if (vidElem) vidElem.style.display = 'none';
             if (imgElem) {
                 imgElem.onerror = function() {
-                    this.onerror = null;
-                    this.src = "/img/logo.png";
+                    if (mediaBox) mediaBox.style.display = 'none';
                 };
                 imgElem.src = mediaUrl;
                 imgElem.style.display = 'block';
@@ -279,8 +281,7 @@ async function cargarConfiguracionHomeDinamica() {
                 if (pubVid) pubVid.style.display = 'none';
                 if (pubImg) {
                     pubImg.onerror = function() {
-                        this.onerror = null;
-                        this.src = "/img/logo.png";
+                        this.style.display = 'none';
                     };
                     pubImg.src = pubUrl;
                     pubImg.style.display = 'block';
@@ -344,13 +345,13 @@ function obtenerRutaImagenProducto(imagenUrl) {
     const fallbackSvg = construirSvgFallback();
     if (!imagenUrl) return fallbackSvg;
     let urlLimpia = String(imagenUrl).trim();
-    if (urlLimpia === "" || urlLimpia === "/logo.png" || urlLimpia === "logo.png") return fallbackSvg;
+    if (urlLimpia === "" || urlLimpia === "/logo.png" || urlLimpia === "logo.png" || urlLimpia === "./logo.png") return fallbackSvg;
 
     if (urlLimpia.startsWith("http://") || urlLimpia.startsWith("https://")) {
         return urlLimpia;
     }
 
-    if (urlLimpia.startsWith("/")) {
+    if (urlLimpia.startsWith("./") || urlLimpia.startsWith("/")) {
         return urlLimpia;
     }
 
@@ -358,7 +359,7 @@ function obtenerRutaImagenProducto(imagenUrl) {
         return `${r2PublicBaseUrl}/${urlLimpia.replace(/^\/+/, "")}`;
     }
 
-    return `/img/${urlLimpia.split('/').pop().trim()}`;
+    return `./${urlLimpia.split('/').pop().trim()}`;
 }
 
 function cargarCategoriasWeb() {
@@ -370,7 +371,7 @@ function cargarCategoriasWeb() {
     let htmlScroll = `
         <button onclick="filtrarCategoria('TODAS')" id="btn-cat-INICIO" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
             <div class="circle-cat w-14 h-14 rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
-                <img src="/img/cat-todas.jpg" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="Todas">
+                <img src="./cat-todas.jpg" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="Todas">
             </div>
             <span class="text-xs font-bold text-neutral-300 group-hover:text-orange-400 mt-1.5 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">Todas</span>
         </button>
@@ -701,13 +702,13 @@ function abrirModal(productoId) {
         const itemUrl = obtenerRutaImagenProducto(item.url);
         if (item.tipo === 'img') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', false)" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer shadow-xs bg-neutral-950">
-                    <img src="${itemUrl}" class="w-full h-full object-cover">
+                <button onclick="cambiarMediaModal('${itemUrl}', false)" type="button" class="w-full md:w-20 h-20 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer bg-neutral-950 p-1 flex items-center justify-center">
+                    <img src="${itemUrl}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain rounded-lg" alt="${productoSeleccionado.nombre}">
                 </button>
             `;
         } else if (item.tipo === 'video') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', true)" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative shadow-xs">
+                <button onclick="cambiarMediaModal('${itemUrl}', true)" type="button" class="w-full md:w-20 h-20 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative">
                     <i class="fa-solid fa-play text-base"></i>
                     <span class="absolute bottom-0 inset-x-0 text-[10px] bg-black/85 text-white text-center font-bold py-0.5">VIDEO</span>
                 </button>
@@ -719,8 +720,8 @@ function abrirModal(productoId) {
     if (productoSeleccionado.cartilla_url) {
         const cartillaUrl = obtenerRutaImagenProducto(productoSeleccionado.cartilla_url);
         cartillaHTML = `
-            <a href="${cartillaUrl}" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-600/15 px-3.5 py-2 rounded-xl border border-orange-500/30 transition my-1 cursor-pointer">
-                <i class="fa-solid fa-ruler-horizontal text-sm"></i>
+            <a href="${cartillaUrl}" target="_blank" class="inline-flex items-center gap-2 text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-600/15 px-3 py-1.5 rounded-lg border border-orange-500/30 transition cursor-pointer">
+                <i class="fa-solid fa-ruler-horizontal text-xs"></i>
                 <span>Guía / Medidas</span>
             </a>
         `;
@@ -729,50 +730,64 @@ function abrirModal(productoId) {
     const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : fallbackSvg;
 
     const contenido = `
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start">
-            <div class="md:col-span-2 flex md:flex-col gap-2.5 overflow-x-auto md:overflow-y-auto max-h-[560px] no-scrollbar py-1 order-2 md:order-1">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-5 items-start">
+            <div class="md:col-span-2 modal-thumbs-grid overflow-x-auto md:overflow-y-auto no-scrollbar order-1">
                 ${thumbsHTML}
             </div>
-            <div class="md:col-span-6 relative bg-neutral-950 rounded-2xl sm:rounded-3xl overflow-hidden border border-neutral-800 flex items-center justify-center h-[300px] sm:h-[520px] shadow-inner order-1 md:order-2" id="modal-visor-principal">
-                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain sm:object-cover transition-all duration-300">
+            <div class="md:col-span-5 modal-main-frame relative bg-neutral-950 rounded-2xl overflow-hidden border border-neutral-800 flex items-center justify-center p-2.5 order-2" id="modal-visor-principal">
+                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="max-w-full max-h-full w-auto h-auto object-contain transition-all duration-300" alt="${productoSeleccionado.nombre}">
             </div>
-            <div class="md:col-span-4 space-y-4 order-3">
-                <div>
-                    <span class="text-xs font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-md inline-block">${productoSeleccionado.categoria}</span>
-                    <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
+            <div class="md:col-span-5 space-y-3 order-3">
+                <div class="space-y-1 pr-6">
+                    <span class="text-[11px] font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-md inline-block">${productoSeleccionado.categoria}</span>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white leading-snug">${productoSeleccionado.nombre}</h3>
 
-                    <div class="mt-2 space-y-1">
-                        <span id="etiqueta-descuento" class="inline-block bg-orange-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1" style="display: none;"></span>
-                        <div class="flex items-center gap-3">
-                            <span id="precio-tachado" class="text-sm text-neutral-500 line-through font-bold" style="display: none;"></span>
-                            <p id="modal-precio" class="text-2xl sm:text-3xl font-black text-orange-400">$0.00</p>
+                    <div class="pt-1 space-y-1">
+                        <span id="etiqueta-descuento" class="inline-block bg-orange-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider" style="display: none;"></span>
+                        <div class="flex items-center gap-2.5">
+                            <span id="precio-tachado" class="text-xs sm:text-sm text-neutral-500 line-through font-bold" style="display: none;"></span>
+                            <p id="modal-precio" class="text-xl sm:text-2xl font-black text-orange-400">$0.00</p>
                         </div>
                     </div>
                 </div>
                 ${cartillaHTML}
-                <div class="space-y-3 border-t border-neutral-800 pt-3">
+                <div class="space-y-2.5 border-t border-neutral-800 pt-2.5">
                     <div>
-                        <label class="text-xs font-bold text-neutral-200 block mb-1.5">Talla / Opción:</label>
-                        <div class="flex gap-2 flex-wrap" id="selector-tallas">
-                            ${tallas.map((t, idx) => `<button onclick="seleccionarTalla('${t}')" id="btn-talla-${t}" type="button" class="btn-talla px-3.5 py-1.5 text-xs rounded-xl font-bold border ${idx === 0 ? 'bg-orange-600 text-white border-orange-600 shadow-xs' : 'bg-neutral-950 text-neutral-300 border-neutral-700'} transition cursor-pointer">${t}</button>`).join('')}
+                        <label class="text-xs font-bold text-neutral-200 block mb-1">Talla / Opción:</label>
+                        <div class="flex gap-1.5 flex-wrap" id="selector-tallas">
+                            ${tallas.map((t, idx) => `<button onclick="seleccionarTalla('${t}')" id="btn-talla-${t}" type="button" class="btn-talla px-3 py-1 text-xs rounded-lg font-bold border ${idx === 0 ? 'bg-orange-600 text-white border-orange-600' : 'bg-neutral-950 text-neutral-300 border-neutral-700'} transition cursor-pointer">${t}</button>`).join('')}
                         </div>
                     </div>
                     <div>
-                        <label class="text-xs font-bold text-neutral-200 block mb-1.5">Color / Variación:</label>
-                        <div class="flex gap-2 flex-wrap" id="selector-colores"></div>
+                        <label class="text-xs font-bold text-neutral-200 block mb-1">Color / Variación:</label>
+                        <div class="flex gap-1.5 flex-wrap" id="selector-colores"></div>
                     </div>
-                    <div class="bg-neutral-950 border border-neutral-800 p-3.5 rounded-2xl">
-                        <div class="text-xs text-neutral-200 space-y-2">
-                            <div class="flex justify-between"><span class="text-neutral-400">Variante:</span><span class="font-bold text-white"><span id="resumen-talla">${tallaSeleccionada}</span> / <span id="resumen-color">${colorSeleccionado}</span></span></div>
-                            <div class="flex justify-between"><span class="text-neutral-400">Disponibilidad:</span><span class="font-mono text-xs font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded" id="modal-stock">Consultando...</span></div>
-                            <div class="flex justify-between items-center pt-1"><span class="text-neutral-200 font-bold">Cantidad:</span><div class="flex items-center border border-neutral-700 rounded-xl bg-neutral-900 overflow-hidden shadow-2xs"><button onclick="cambiarCantidadModal(-1)" type="button" class="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">-</button><input id="modal-cantidad-input" type="number" value="1" min="1" class="w-9 text-center text-xs font-black border-none outline-none bg-transparent text-white" readonly><button onclick="cambiarCantidadModal(1)" type="button" class="px-3 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">+</button></div></div>
-                            <div class="flex justify-between items-center pt-1.5 text-sm font-black text-white border-t border-neutral-800 mt-1"><span>Total:</span><span id="modal-total-seleccion" class="text-orange-400 text-xl">$0.00</span></div>
+                    <div class="bg-neutral-950 border border-neutral-800 p-3 rounded-xl space-y-1.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-neutral-400">Variante:</span>
+                            <span class="font-bold text-white"><span id="resumen-talla">${tallaSeleccionada}</span> / <span id="resumen-color">${colorSeleccionado}</span></span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-neutral-400">Disponibilidad:</span>
+                            <span class="font-mono text-[11px] font-bold text-emerald-400 bg-emerald-950 border border-emerald-800 px-2 py-0.5 rounded" id="modal-stock">Consultando...</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-1">
+                            <span class="text-neutral-200 font-bold">Cantidad:</span>
+                            <div class="flex items-center border border-neutral-700 rounded-lg bg-neutral-900 overflow-hidden">
+                                <button onclick="cambiarCantidadModal(-1)" type="button" class="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">-</button>
+                                <input id="modal-cantidad-input" type="number" value="1" min="1" class="w-8 text-center text-xs font-black border-none outline-none bg-transparent text-white" readonly>
+                                <button onclick="cambiarCantidadModal(1)" type="button" class="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-white font-extrabold transition cursor-pointer">+</button>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center pt-1.5 text-sm font-black text-white border-t border-neutral-800">
+                            <span>Total:</span>
+                            <span id="modal-total-seleccion" class="text-orange-400 text-lg">$0.00</span>
                         </div>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-2">
-                    <button onclick="agregarAlCarrito(false)" type="button" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"><span>Seguir Comprando</span></button>
-                    <button onclick="agregarAlCarrito(true)" type="button" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs py-3.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 transition cursor-pointer"><span>Ir al Carrito</span></button>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="agregarAlCarrito(false)" type="button" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"><span>Seguir Comprando</span></button>
+                    <button onclick="agregarAlCarrito(true)" type="button" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 transition cursor-pointer"><span>Ir al Carrito</span></button>
                 </div>
             </div>
         </div>
@@ -787,16 +802,17 @@ function abrirModal(productoId) {
 function cambiarMediaModal(url, esVideo) {
     const visor = document.getElementById('modal-visor-principal');
     if (!visor) return;
+    const fallbackSvg = construirSvgFallback();
 
     if (esVideo) {
         visor.innerHTML = `
-            <video controls autoplay class="w-full h-full object-contain bg-black rounded-2xl sm:rounded-3xl">
+            <video controls autoplay class="max-w-full max-h-full w-auto h-auto object-contain bg-black rounded-xl">
                 <source src="${url}" type="video/mp4">
             </video>
         `;
     } else {
         visor.innerHTML = `
-            <img id="modal-imagen-producto" src="${url}" class="w-full h-full object-contain sm:object-cover transition-all duration-300">
+            <img id="modal-imagen-producto" src="${url}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="max-w-full max-h-full w-auto h-auto object-contain transition-all duration-300" alt="${productoSeleccionado?.nombre || 'Producto'}">
         `;
     }
 }
