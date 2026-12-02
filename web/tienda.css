@@ -20,16 +20,22 @@ body {
 /* Ajustes responsivos para pantallas móviles estándar (<= 640px) */
 @media (max-width: 640px) {
     body {
-        font-size: 14px;
-        line-height: 1.45;
+        font-size: 13.5px;
+        line-height: 1.4;
+    }
+
+    #secciones-intro-container > section {
+        margin-top: 0;
+        margin-bottom: 0;
     }
 
     .hero-slide h2 {
-        font-size: 1.25rem;
-        line-height: 1.25;
+        font-size: 1.2rem;
+        line-height: 1.2;
     }
 
     .hero-slide p {
-        font-size: 0.8125rem;
+        font-size: 0.78rem;
+        line-height: 1.35;
     }
 }

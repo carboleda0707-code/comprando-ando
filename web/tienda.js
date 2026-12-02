@@ -32,6 +32,7 @@ let slideInterval = null;
 let cotizacionActivaCliente = null;
 
 document.addEventListener("DOMContentLoaded", () => {
+    renderizarSliderInicialSeguro();
     inicializarTienda();
     engancharBusquedaClientePorRuc();
 });
@@ -55,6 +56,36 @@ function cerrarMenuMobilePuntos() {
     if (menu) menu.classList.add("hidden");
 }
 
+function renderizarSliderInicialSeguro() {
+    const sliderContainer = document.getElementById('hero-slider-container');
+    const dotsContainer = document.getElementById('hero-dots-container');
+    if (!sliderContainer) return;
+
+    const fallbackSvg = construirSvgFallback();
+    const slideInicial = {
+        tag: "Catálogo Activo",
+        titulo: "Calidad y Respaldo en Cada Pedido",
+        descripcion: "Explora nuestras categorías, ofertas y novedades con envío a todo el país.",
+        btn_texto: "Ver Catálogo →",
+        imagen: "/img/logo.png"
+    };
+
+    sliderContainer.innerHTML = `
+        <div class="hero-slide absolute inset-0 opacity-100 transition-opacity duration-700 ease-in-out bg-neutral-900">
+            <img src="${slideInicial.imagen}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain sm:object-cover opacity-50" alt="${slideInicial.titulo}">
+            <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/95 via-neutral-950/75 to-transparent flex items-center p-4 sm:p-10">
+                <div class="max-w-lg text-white space-y-1.5 sm:space-y-2">
+                    <span class="bg-orange-600 text-white text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block">${slideInicial.tag}</span>
+                    <h2 class="text-lg sm:text-4xl font-extrabold tracking-tight leading-tight">${slideInicial.titulo}</h2>
+                    <p class="text-xs sm:text-sm text-neutral-200 line-clamp-2 sm:line-clamp-none">${slideInicial.descripcion}</p>
+                    <button onclick="filtrarCategoria('TODAS')" class="mt-1 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl transition shadow-md cursor-pointer">${slideInicial.btn_texto}</button>
+                </div>
+            </div>
+        </div>
+    `;
+    if (dotsContainer) dotsContainer.innerHTML = "";
+}
+
 async function inicializarTienda() {
     await cargarConfiguracionEmpresa();
     await cargarSeccionInicio();
@@ -66,6 +97,8 @@ async function inicializarTienda() {
 
 function iniciarHeroSlider() {
     if (slideInterval) clearInterval(slideInterval);
+    const slides = document.querySelectorAll('.hero-slide');
+    if (slides.length <= 1) return;
     slideInterval = setInterval(() => { siguienteSlide(); }, 3500);
 }
 
@@ -121,10 +154,7 @@ async function cargarSeccionInicio() {
 async function cargarConfiguracionHomeDinamica() {
     const fallbackSvg = construirSvgFallback();
     const slidesDefault = [
-        { tag: "Nueva Colección", titulo: "Calidad y Estilo en Cada Detalle", descripcion: "Descubre nuestra selección destacada con disponibilidad inmediata.", btn_texto: "Ver Colección →", imagen: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Línea Especializada", titulo: "Diseño Pensado para Tu Día a Día", descripcion: "Modelos seleccionados con acabados de alta durabilidad y confort.", btn_texto: "Explorar Modelos →", imagen: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Destacados", titulo: "Ajuste y Definición Superior", descripcion: "Opciones ideales para complementar tu estilo con comodidad.", btn_texto: "Ver Destacados →", imagen: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80" },
-        { tag: "Envíos Seguros", titulo: "Envíos a Todo el País", descripcion: "Atención directa y seguimiento de tu orden hasta la puerta de tu hogar.", btn_texto: "Comprar Ahora →", imagen: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80" }
+        { tag: "Nueva Colección", titulo: "Calidad y Estilo en Cada Detalle", descripcion: "Descubre nuestra selección destacada con disponibilidad inmediata.", btn_texto: "Ver Colección →", imagen: "/img/logo.png" }
     ];
 
     let slidesUsar = slidesDefault;
@@ -140,7 +170,7 @@ async function cargarConfiguracionHomeDinamica() {
                     const slide = dataGlobal.sec05[`slide${i}`];
                     if (slide && slide.titulo) {
                         let rawImg = slide.imagen || "";
-                        let imgUrl = rawImg ? obtenerRutaImagenProducto(rawImg) : slidesDefault[i - 1].imagen;
+                        let imgUrl = rawImg ? obtenerRutaImagenProducto(rawImg) : "/img/logo.png";
                         slidesDinamicos.push({
                             tag: slide.tag || "Colección",
                             titulo: slide.titulo,
@@ -163,19 +193,21 @@ async function cargarConfiguracionHomeDinamica() {
     slidesUsar.forEach((slide, idx) => {
         let isActive = idx === 0 ? 'opacity-100' : 'opacity-0';
         slidesHtml += `
-            <div class="hero-slide absolute inset-0 ${isActive} transition-opacity duration-700 ease-in-out">
+            <div class="hero-slide absolute inset-0 ${isActive} transition-opacity duration-700 ease-in-out bg-neutral-900">
                 <img src="${slide.imagen}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover" alt="${slide.titulo}">
-                <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/95 via-neutral-950/75 to-transparent flex items-center p-5 sm:p-10">
-                    <div class="max-w-lg text-white space-y-2">
-                        <span class="bg-orange-600 text-white text-xs font-extrabold px-3 py-0.5 rounded-full uppercase tracking-wider inline-block">${slide.tag}</span>
-                        <h2 class="text-xl sm:text-4xl font-extrabold tracking-tight leading-tight">${slide.titulo}</h2>
+                <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/95 via-neutral-950/75 to-transparent flex items-center p-4 sm:p-10">
+                    <div class="max-w-lg text-white space-y-1.5 sm:space-y-2">
+                        <span class="bg-orange-600 text-white text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block">${slide.tag}</span>
+                        <h2 class="text-lg sm:text-4xl font-extrabold tracking-tight leading-tight">${slide.titulo}</h2>
                         <p class="text-xs sm:text-sm text-neutral-200 line-clamp-2 sm:line-clamp-none">${slide.descripcion}</p>
-                        <button onclick="filtrarCategoria('TODAS')" class="mt-1.5 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
+                        <button onclick="filtrarCategoria('TODAS')" class="mt-1 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
                     </div>
                 </div>
             </div>
         `;
-        dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-orange-500 opacity-100' : 'bg-white/40 opacity-60'} transition-all cursor-pointer"></button>`;
+        if (slidesUsar.length > 1) {
+            dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-orange-500 opacity-100' : 'bg-white/40 opacity-60'} transition-all cursor-pointer"></button>`;
+        }
     });
 
     const sliderContainer = document.getElementById('hero-slider-container');
@@ -203,7 +235,14 @@ async function cargarConfiguracionHomeDinamica() {
             if (vidElem && sourceElem) { sourceElem.src = mediaUrl; vidElem.style.display = 'block'; vidElem.load(); }
         } else {
             if (vidElem) vidElem.style.display = 'none';
-            if (imgElem) { imgElem.src = mediaUrl; imgElem.style.display = 'block'; }
+            if (imgElem) {
+                imgElem.onerror = function() {
+                    this.onerror = null;
+                    this.src = "/img/logo.png";
+                };
+                imgElem.src = mediaUrl;
+                imgElem.style.display = 'block';
+            }
         }
     }
 
@@ -238,7 +277,14 @@ async function cargarConfiguracionHomeDinamica() {
                 if (pubVid && pubSource) { pubSource.src = pubUrl; pubVid.style.display = 'block'; pubVid.load(); }
             } else {
                 if (pubVid) pubVid.style.display = 'none';
-                if (pubImg) { pubImg.src = pubUrl; pubImg.style.display = 'block'; }
+                if (pubImg) {
+                    pubImg.onerror = function() {
+                        this.onerror = null;
+                        this.src = "/img/logo.png";
+                    };
+                    pubImg.src = pubUrl;
+                    pubImg.style.display = 'block';
+                }
             }
         }
     }
@@ -445,11 +491,8 @@ function irAInicio() {
     const catalogoSec = document.getElementById('catalogo');
     if (catalogoSec) catalogoSec.style.display = 'none';
 
-    const contenedorCategoriasScroll = document.getElementById('categorias-scroll');
-    if (contenedorCategoriasScroll) {
-        const barraCategorias = contenedorCategoriasScroll.closest('nav') || contenedorCategoriasScroll.parentElement.parentElement;
-        if (barraCategorias) barraCategorias.style.display = 'none';
-    }
+    const barraCategoriasSec = document.getElementById('barra-categorias-secundaria');
+    if (barraCategoriasSec) barraCategoriasSec.classList.add('hidden');
 
     renderizarNovedadesEnHome();
     iniciarHeroSlider();
@@ -466,7 +509,7 @@ function renderizarNovedadesEnHome() {
         if (seccionPublicidad) {
             contenedorDestacados = document.createElement('section');
             contenedorDestacados.id = 'home-destacados-home';
-            contenedorDestacados.className = 'max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10';
+            contenedorDestacados.className = 'max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2';
             seccionPublicidad.parentNode.insertBefore(contenedorDestacados, seccionPublicidad);
         }
     }
@@ -483,10 +526,10 @@ function renderizarNovedadesEnHome() {
     let htmlCards = destacados.map(p => generarHTMLTarjetaProducto(p)).join('');
 
     contenedorDestacados.innerHTML = `
-        <div class="mb-4 sm:mb-6 pb-3 border-b border-neutral-800 flex items-center justify-between gap-2">
+        <div class="mb-3 pb-2 border-b border-neutral-800 flex items-center justify-between gap-2">
             <div>
-                <span class="text-orange-500 font-bold text-xs uppercase tracking-wider">Colección Exclusiva</span>
-                <h3 class="text-lg sm:text-xl font-black text-white">✨ Novedades y Promociones Destacadas</h3>
+                <span class="text-orange-500 font-bold text-[11px] uppercase tracking-wider">Colección Exclusiva</span>
+                <h3 class="text-base sm:text-xl font-black text-white">✨ Novedades y Promociones Destacadas</h3>
             </div>
             <button onclick="filtrarCategoria('TODAS')" class="text-xs sm:text-sm font-bold text-sky-400 hover:text-orange-400 transition cursor-pointer shrink-0">Ver catálogo →</button>
         </div>
@@ -510,11 +553,8 @@ function filtrarCategoria(cat) {
     if (introContainer) introContainer.style.display = 'none';
     if (catalogoSec) catalogoSec.style.display = 'block';
 
-    const contenedorCategoriasScroll = document.getElementById('categorias-scroll');
-    if (contenedorCategoriasScroll) {
-        const barraCategorias = contenedorCategoriasScroll.closest('nav') || contenedorCategoriasScroll.parentElement.parentElement;
-        if (barraCategorias) barraCategorias.style.display = 'block';
-    }
+    const barraCategoriasSec = document.getElementById('barra-categorias-secundaria');
+    if (barraCategoriasSec) barraCategoriasSec.classList.remove('hidden');
 
     if (cat === 'TODAS') {
         if (tituloCatElem) tituloCatElem.innerText = "Todos los Productos Disponibles";
