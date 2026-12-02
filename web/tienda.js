@@ -146,17 +146,17 @@ async function cargarConfiguracionHomeDinamica() {
         slidesHtml += `
             <div class="hero-slide absolute inset-0 ${isActive} transition-opacity duration-700 ease-in-out">
                 <img src="${slide.imagen}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover" alt="${slide.titulo}">
-                <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/90 via-neutral-950/55 to-transparent flex items-center p-6 sm:p-10">
-                    <div class="max-w-lg text-white space-y-2">
-                        <span class="bg-orange-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${slide.tag}</span>
-                        <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">${slide.titulo}</h2>
-                        <p class="text-xs sm:text-sm text-neutral-200">${slide.descripcion}</p>
-                        <button onclick="filtrarCategoria('TODAS')" class="mt-2 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
+                <div class="absolute inset-0 bg-gradient-to-r from-neutral-950/95 via-neutral-950/70 to-transparent flex items-center p-4 sm:p-10">
+                    <div class="max-w-lg text-white space-y-1.5 sm:space-y-2">
+                        <span class="bg-orange-600 text-white text-[9px] sm:text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${slide.tag}</span>
+                        <h2 class="text-lg sm:text-4xl font-extrabold tracking-tight leading-snug sm:leading-tight">${slide.titulo}</h2>
+                        <p class="text-[11px] sm:text-sm text-neutral-200 line-clamp-2 sm:line-clamp-none">${slide.descripcion}</p>
+                        <button onclick="filtrarCategoria('TODAS')" class="mt-1.5 sm:mt-2 inline-block bg-orange-600 hover:bg-orange-500 text-white font-bold text-[11px] sm:text-xs px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl transition shadow-md cursor-pointer">${slide.btn_texto}</button>
                     </div>
                 </div>
             </div>
         `;
-        dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-orange-500 opacity-100' : 'bg-white/40 opacity-60'} transition-all cursor-pointer"></button>`;
+        dotsHtml += `<button onclick="irASlide(${idx})" class="hero-dot w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full ${idx === 0 ? 'bg-orange-500 opacity-100' : 'bg-white/40 opacity-60'} transition-all cursor-pointer"></button>`;
     });
 
     const sliderContainer = document.getElementById('hero-slider-container');
@@ -303,8 +303,8 @@ function cargarCategoriasWeb() {
     const fallbackSvg = construirSvgFallback();
 
     let htmlScroll = `
-        <button onclick="filtrarCategoria('TODAS')" id="btn-cat-INICIO" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
-            <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
+        <button onclick="filtrarCategoria('TODAS')" id="btn-cat-INICIO" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-16 sm:w-20">
+            <div class="circle-cat w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
                 <img src="/img/cat-todas.jpg" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="Todas">
             </div>
             <span class="text-[9px] font-bold text-neutral-300 group-hover:text-orange-400 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">Todas</span>
@@ -324,8 +324,8 @@ function cargarCategoriasWeb() {
             let imgCat = obtenerRutaImagenProducto(catObj.imagen_url || catObj.imagen || "");
 
             htmlScroll += `
-                <button onclick="filtrarCategoria('${nombreCat}')" id="btn-cat-${nombreCat}" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-20">
-                    <div class="circle-cat w-14 h-14 min-w-[3.5rem] min-h-[3.5rem] rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
+                <button onclick="filtrarCategoria('${nombreCat}')" id="btn-cat-${nombreCat}" class="btn-categoria flex flex-col items-center shrink-0 focus:outline-none cursor-pointer group w-16 sm:w-20">
+                    <div class="circle-cat w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-neutral-700 group-hover:border-orange-500 p-0.5 transition-all shadow-xs bg-neutral-900 flex items-center justify-center shrink-0">
                         <img src="${imgCat}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover rounded-full" alt="${nombreCat}">
                     </div>
                     <span class="text-[9px] font-bold text-neutral-300 group-hover:text-orange-400 mt-1 uppercase tracking-tight text-center leading-tight line-clamp-2 w-full">${nombreCat}</span>
@@ -356,44 +356,44 @@ function generarHTMLTarjetaProducto(p) {
 
         if (tieneDescuento) {
             preciosTextoHtml = minFinal === maxFinal
-                ? `<div class="flex items-center gap-2"><span class="text-xs text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-orange-400">$${minFinal.toFixed(2)}</span></div>`
-                : `<div class="flex items-center gap-1"><span class="text-[10px] text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-sm font-black text-orange-400">$${minFinal.toFixed(2)} - $${maxFinal.toFixed(2)}</span></div>`;
+                ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-xs sm:text-sm font-black text-orange-400">$${minFinal.toFixed(2)}</span></div>`
+                : `<div class="flex flex-wrap items-center gap-1"><span class="text-[10px] text-neutral-500 line-through">$${minOrig.toFixed(2)}</span><span class="text-xs sm:text-sm font-black text-orange-400">$${minFinal.toFixed(2)} - $${maxFinal.toFixed(2)}</span></div>`;
         } else {
             preciosTextoHtml = minOrig === maxOrig
-                ? `<span class="text-sm font-black text-white">$${minOrig.toFixed(2)}</span>`
-                : `<span class="text-sm font-black text-white">$${minOrig.toFixed(2)} - $${maxOrig.toFixed(2)}</span>`;
+                ? `<span class="text-xs sm:text-sm font-black text-white">$${minOrig.toFixed(2)}</span>`
+                : `<span class="text-xs sm:text-sm font-black text-white">$${minOrig.toFixed(2)} - $${maxOrig.toFixed(2)}</span>`;
         }
     } else {
-        preciosTextoHtml = `<span class="text-sm font-black text-white">$0.00</span>`;
+        preciosTextoHtml = `<span class="text-xs sm:text-sm font-black text-white">$0.00</span>`;
     }
 
     const coloresUnicos = variantes.length > 0 ? [...new Set(variantes.map(v => v.color))].join(", ") : "Variados";
     let badgePromo = '';
-    if (p.en_liquidacion) badgePromo = `<span class="absolute top-2 left-2 bg-orange-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">🔥 LIQUIDACIÓN</span>`;
-    else if (p.en_oferta) badgePromo = `<span class="absolute top-2 left-2 bg-sky-500 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">🏷️ OFERTA</span>`;
-    else if (p.es_nuevo) badgePromo = `<span class="absolute top-2 left-2 bg-amber-500 text-neutral-950 text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">✨ NUEVO</span>`;
+    if (p.en_liquidacion) badgePromo = `<span class="absolute top-2 left-2 bg-orange-600 text-white text-[8px] sm:text-[9px] font-black px-2 py-0.5 rounded-full shadow-md animate-pulse">🔥 LIQUIDACIÓN</span>`;
+    else if (p.en_oferta) badgePromo = `<span class="absolute top-2 left-2 bg-sky-500 text-neutral-950 text-[8px] sm:text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">🏷️ OFERTA</span>`;
+    else if (p.es_nuevo) badgePromo = `<span class="absolute top-2 left-2 bg-amber-500 text-neutral-950 text-[8px] sm:text-[9px] font-black px-2 py-0.5 rounded-full shadow-md">✨ NUEVO</span>`;
 
     const imgSrc = obtenerRutaImagenProducto(p.imagen_url);
 
     return `
         <div class="bg-neutral-900 border border-neutral-800 hover:border-orange-500/60 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition flex flex-col justify-between group">
-            <div class="relative bg-neutral-950 h-64 w-full flex items-center justify-center p-3 overflow-hidden">
+            <div class="relative bg-neutral-950 h-40 sm:h-60 w-full flex items-center justify-center p-2.5 sm:p-3 overflow-hidden">
                 ${badgePromo}
                 <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain group-hover:scale-105 transition-all duration-300" alt="${p.nombre}">
-                <span class="absolute top-2 right-2 bg-neutral-900/90 border border-neutral-700 text-neutral-200 text-[9px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">${variantes.length} Opciones</span>
+                <span class="absolute top-2 right-2 bg-neutral-900/90 border border-neutral-700 text-neutral-200 text-[8px] sm:text-[9px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full backdrop-blur-xs">${variantes.length} Opciones</span>
             </div>
-            <div class="p-3.5 flex-1 flex flex-col justify-between">
+            <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between">
                 <div>
-                    <span class="text-[9px] font-bold text-sky-400 tracking-wider uppercase">${p.categoria}</span>
-                    <h3 class="text-xs font-bold text-white line-clamp-1 mb-1">${p.nombre}</h3>
-                    <p class="text-[10px] text-neutral-400 mb-2">Colores: <span class="font-medium text-neutral-200">${coloresUnicos}</span></p>
+                    <span class="text-[8px] sm:text-[9px] font-bold text-sky-400 tracking-wider uppercase block truncate">${p.categoria}</span>
+                    <h3 class="text-xs font-bold text-white line-clamp-2 sm:line-clamp-1 mb-1">${p.nombre}</h3>
+                    <p class="text-[10px] text-neutral-400 mb-2 line-clamp-1">Colores: <span class="font-medium text-neutral-200">${coloresUnicos}</span></p>
                 </div>
-                <div class="pt-2 border-t border-neutral-800 flex items-center justify-between">
-                    <div>
+                <div class="pt-2 border-t border-neutral-800 flex items-center justify-between gap-1.5">
+                    <div class="min-w-0">
                         <span class="text-[9px] text-neutral-500 block">Precio</span>
                         ${preciosTextoHtml}
                     </div>
-                    <button onclick="abrirModal(${p.id})" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer">Ver Opciones</button>
+                    <button onclick="abrirModal(${p.id})" class="bg-orange-600 hover:bg-orange-500 text-white font-bold text-[10px] px-2 sm:px-2.5 py-1.5 rounded-xl transition shadow-xs cursor-pointer shrink-0">Ver Opciones</button>
                 </div>
             </div>
         </div>
@@ -443,14 +443,14 @@ function renderizarNovedadesEnHome() {
         if (seccionPublicidad) {
             contenedorDestacados = document.createElement('section');
             contenedorDestacados.id = 'home-destacados-home';
-            contenedorDestacados.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10';
+            contenedorDestacados.className = 'max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10';
             seccionPublicidad.parentNode.insertBefore(contenedorDestacados, seccionPublicidad);
         }
     }
 
     if (!contenedorDestacados) return;
 
-    const destacados = productos.filter(p => p.en_oferta || p.es_nuevo || p.en_liquidacion).slice(0, 5);
+    const destacados = productos.filter(p => p.en_oferta || p.es_nuevo || p.en_liquidacion).slice(0, 6);
 
     if (destacados.length === 0) {
         contenedorDestacados.innerHTML = '';
@@ -460,14 +460,14 @@ function renderizarNovedadesEnHome() {
     let htmlCards = destacados.map(p => generarHTMLTarjetaProducto(p)).join('');
 
     contenedorDestacados.innerHTML = `
-        <div class="mb-6 pb-3 border-b border-neutral-800 flex items-center justify-between">
+        <div class="mb-4 sm:mb-6 pb-3 border-b border-neutral-800 flex items-center justify-between gap-2">
             <div>
-                <span class="text-orange-500 font-bold text-xs uppercase tracking-wider">Colección Exclusiva</span>
-                <h3 class="text-xl font-black text-white">✨ Novedades y Promociones Destacadas</h3>
+                <span class="text-orange-500 font-bold text-[10px] sm:text-xs uppercase tracking-wider">Colección Exclusiva</span>
+                <h3 class="text-base sm:text-xl font-black text-white">✨ Novedades y Promociones Destacadas</h3>
             </div>
-            <button onclick="filtrarCategoria('TODAS')" class="text-xs font-bold text-sky-400 hover:text-orange-400 transition cursor-pointer">Ver todo el catálogo →</button>
+            <button onclick="filtrarCategoria('TODAS')" class="text-[11px] sm:text-xs font-bold text-sky-400 hover:text-orange-400 transition cursor-pointer shrink-0">Ver catálogo →</button>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
             ${htmlCards}
         </div>
     `;
@@ -541,10 +541,10 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <span class="text-amber-400 font-bold text-xs uppercase tracking-wider">✨ Recién Llegados</span>
-                            <h3 class="text-lg font-black text-white">Lo Nuevo de ${nombreEmpresaGlobal}</h3>
+                            <h3 class="text-base sm:text-lg font-black text-white">Lo Nuevo de ${nombreEmpresaGlobal}</h3>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
                         ${productosNuevos.map(p => generarHTMLTarjetaProducto(p)).join('')}
                     </div>
                 </div>
@@ -557,10 +557,10 @@ function renderizarSeccionesSecundariasCategoria(catSeleccionada) {
                     <div class="flex items-center justify-between mb-4">
                         <div>
                             <span class="text-sky-400 font-bold text-xs uppercase tracking-wider">🏷️ Descuentos Especiales</span>
-                            <h3 class="text-lg font-black text-white">Productos en Oferta</h3>
+                            <h3 class="text-base sm:text-lg font-black text-white">Productos en Oferta</h3>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
                         ${productosOfertas.map(p => generarHTMLTarjetaProducto(p)).join('')}
                     </div>
                 </div>
@@ -585,13 +585,31 @@ function scrollCategorias(distancia) {
     if (contenedor) contenedor.scrollBy({ left: distancia, behavior: 'smooth' });
 }
 
+function ejecutarFiltroBusqueda(texto) {
+    const query = String(texto || "").toLowerCase();
+    if (query.trim() !== "") filtrarCategoria('TODAS');
+    productosFiltrados = productos.filter(p =>
+        (p.nombre || "").toLowerCase().includes(query) ||
+        (p.categoria || "").toLowerCase().includes(query) ||
+        (p.variantes && p.variantes.some(v => (v.sku || "").toLowerCase().includes(query)))
+    );
+    renderizarCatalogo();
+}
+
 function buscarProducto() {
     const inputBusqueda = document.getElementById("input-busqueda");
+    const inputMobile = document.getElementById("input-busqueda-mobile");
     if (!inputBusqueda) return;
-    const query = inputBusqueda.value.toLowerCase();
-    if (query.trim() !== "") filtrarCategoria('TODAS');
-    productosFiltrados = productos.filter(p => p.nombre.toLowerCase().includes(query) || p.categoria.toLowerCase().includes(query) || (p.variantes && p.variantes.some(v => v.sku.toLowerCase().includes(query))));
-    renderizarCatalogo();
+    if (inputMobile) inputMobile.value = inputBusqueda.value;
+    ejecutarFiltroBusqueda(inputBusqueda.value);
+}
+
+function buscarProductoMobile() {
+    const inputMobile = document.getElementById("input-busqueda-mobile");
+    const inputDesktop = document.getElementById("input-busqueda");
+    if (!inputMobile) return;
+    if (inputDesktop) inputDesktop.value = inputMobile.value;
+    ejecutarFiltroBusqueda(inputMobile.value);
 }
 
 function abrirModal(productoId) {
@@ -620,15 +638,15 @@ function abrirModal(productoId) {
         const itemUrl = obtenerRutaImagenProducto(item.url);
         if (item.tipo === 'img') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', false)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer shadow-xs bg-neutral-950">
+                <button onclick="cambiarMediaModal('${itemUrl}', false)" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer shadow-xs bg-neutral-950">
                     <img src="${itemUrl}" class="w-full h-full object-cover">
                 </button>
             `;
         } else if (item.tipo === 'video') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', true)" class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative shadow-xs">
+                <button onclick="cambiarMediaModal('${itemUrl}', true)" class="w-16 h-16 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl overflow-hidden border-2 border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative shadow-xs">
                     <i class="fa-solid fa-play text-base"></i>
-                    <span class="absolute bottom-0 inset-x-0 text-[10px] bg-black/85 text-white text-center font-bold py-1">VIDEO</span>
+                    <span class="absolute bottom-0 inset-x-0 text-[9px] bg-black/85 text-white text-center font-bold py-0.5">VIDEO</span>
                 </button>
             `;
         }
@@ -648,23 +666,23 @@ function abrirModal(productoId) {
     const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : fallbackSvg;
 
     const contenido = `
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            <div class="md:col-span-2 flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto max-h-[560px] no-scrollbar py-1">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start">
+            <div class="md:col-span-2 flex md:flex-col gap-2.5 overflow-x-auto md:overflow-y-auto max-h-[560px] no-scrollbar py-1 order-2 md:order-1">
                 ${thumbsHTML}
             </div>
-            <div class="md:col-span-6 relative bg-neutral-950 rounded-3xl overflow-hidden border border-neutral-800 flex items-center justify-center h-[560px] shadow-inner" id="modal-visor-principal">
-                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-cover transition-all duration-300">
+            <div class="md:col-span-6 relative bg-neutral-950 rounded-2xl sm:rounded-3xl overflow-hidden border border-neutral-800 flex items-center justify-center h-[300px] sm:h-[520px] shadow-inner order-1 md:order-2" id="modal-visor-principal">
+                <img id="modal-imagen-producto" src="${imagenInicialVisor}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain sm:object-cover transition-all duration-300">
             </div>
-            <div class="md:col-span-4 space-y-4">
+            <div class="md:col-span-4 space-y-4 order-3">
                 <div>
                     <span class="text-[10px] font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2.5 py-1 rounded-md">${productoSeleccionado.categoria}</span>
-                    <h3 class="text-lg font-extrabold text-white leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug mt-1.5 mb-1">${productoSeleccionado.nombre}</h3>
 
                     <div class="mt-2 space-y-1">
                         <span id="etiqueta-descuento" class="inline-block bg-orange-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider mb-1" style="display: none;"></span>
                         <div class="flex items-center gap-3">
                             <span id="precio-tachado" class="text-sm text-neutral-500 line-through font-bold" style="display: none;"></span>
-                            <p id="modal-precio" class="text-3xl font-black text-orange-400">$0.00</p>
+                            <p id="modal-precio" class="text-2xl sm:text-3xl font-black text-orange-400">$0.00</p>
                         </div>
                     </div>
                 </div>
@@ -709,13 +727,13 @@ function cambiarMediaModal(url, esVideo) {
 
     if (esVideo) {
         visor.innerHTML = `
-            <video controls autoplay class="w-full h-full object-contain bg-black rounded-3xl">
+            <video controls autoplay class="w-full h-full object-contain bg-black rounded-2xl sm:rounded-3xl">
                 <source src="${url}" type="video/mp4">
             </video>
         `;
     } else {
         visor.innerHTML = `
-            <img id="modal-imagen-producto" src="${url}" class="w-full h-full object-cover transition-all duration-300">
+            <img id="modal-imagen-producto" src="${url}" class="w-full h-full object-contain sm:object-cover transition-all duration-300">
         `;
     }
 }
