@@ -23,7 +23,7 @@ let tallaSeleccionada = "";
 let colorSeleccionado = "";
 let cantidadSeleccionada = 1;
 let carrito = [];
-let categoriaSeleccionadaActual = "INICIO";
+let categoriaSeleccionadaActual = "TODAS";
 let whatsappUrlGlobal = "";
 
 let esPlanAcumulativoActivo = false;
@@ -90,7 +90,10 @@ async function inicializarTienda() {
     await cargarConfiguracionEmpresa();
     await cargarSeccionInicio();
     await cargarInventario();
-    irAInicio();
+
+    // Inicia directo en la tienda/catálogo tanto en móvil como en PC
+    filtrarCategoria('TODAS');
+
     actualizarBotonCuentaNav();
     await sincronizarDescuentoClienteLogueado();
 }
@@ -702,14 +705,14 @@ function abrirModal(productoId) {
         const itemUrl = obtenerRutaImagenProducto(item.url);
         if (item.tipo === 'img') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', false)" type="button" class="w-full h-16 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer bg-neutral-950 p-1 flex items-center justify-center">
+                <button onclick="cambiarMediaModal('${itemUrl}', false)" type="button" class="w-full h-14 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 cursor-pointer bg-neutral-950 p-1 flex items-center justify-center">
                     <img src="${itemUrl}" onerror="this.onerror=null; this.src='${fallbackSvg}'" class="w-full h-full object-contain rounded-lg" alt="${productoSeleccionado.nombre}">
                 </button>
             `;
         } else if (item.tipo === 'video') {
             thumbsHTML += `
-                <button onclick="cambiarMediaModal('${itemUrl}', true)" type="button" class="w-full h-16 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative">
-                    <i class="fa-solid fa-play text-sm md:text-base"></i>
+                <button onclick="cambiarMediaModal('${itemUrl}', true)" type="button" class="w-full h-14 md:h-20 rounded-xl overflow-hidden border border-neutral-700 hover:border-orange-500 focus:border-orange-500 transition shrink-0 bg-neutral-950 flex items-center justify-center text-orange-400 cursor-pointer relative">
+                    <i class="fa-solid fa-play text-xs md:text-base"></i>
                     <span class="absolute bottom-0 inset-x-0 text-[9px] md:text-[10px] bg-black/85 text-white text-center font-bold py-0.5">VIDEO</span>
                 </button>
             `;
@@ -730,8 +733,7 @@ function abrirModal(productoId) {
     const imagenInicialVisor = listaMedia.length > 0 ? obtenerRutaImagenProducto(listaMedia[0].url) : fallbackSvg;
 
     const contenido = `
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-start">
-            <!-- Columna izquierda (miniaturas + imagen principal en fila en móvil; miniaturas + imagen en escritorio) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-6 items-start">
             <div class="md:col-span-7 modal-media-row">
                 <div class="modal-thumbs-col no-scrollbar">
                     ${thumbsHTML}
@@ -741,13 +743,12 @@ function abrirModal(productoId) {
                 </div>
             </div>
 
-            <!-- Panel derecho de selección y compra -->
-            <div class="md:col-span-5 space-y-3">
+            <div class="md:col-span-5 space-y-2.5 sm:space-y-3">
                 <div class="space-y-1 pr-6">
                     <span class="text-[11px] font-bold text-sky-400 tracking-wider uppercase bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-md inline-block">${productoSeleccionado.categoria}</span>
                     <h3 class="text-sm sm:text-base font-extrabold text-white leading-snug">${productoSeleccionado.nombre}</h3>
 
-                    <div class="pt-1 space-y-1">
+                    <div class="pt-0.5 space-y-1">
                         <span id="etiqueta-descuento" class="inline-block bg-orange-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider" style="display: none;"></span>
                         <div class="flex items-center gap-2.5">
                             <span id="precio-tachado" class="text-xs sm:text-sm text-neutral-500 line-through font-bold" style="display: none;"></span>
@@ -756,7 +757,7 @@ function abrirModal(productoId) {
                     </div>
                 </div>
                 ${cartillaHTML}
-                <div class="space-y-2.5 border-t border-neutral-800 pt-2.5">
+                <div class="space-y-2 border-t border-neutral-800 pt-2">
                     <div>
                         <label class="text-xs font-bold text-neutral-200 block mb-1">Talla / Opción:</label>
                         <div class="flex gap-1.5 flex-wrap" id="selector-tallas">
@@ -767,7 +768,7 @@ function abrirModal(productoId) {
                         <label class="text-xs font-bold text-neutral-200 block mb-1">Color / Variación:</label>
                         <div class="flex gap-1.5 flex-wrap" id="selector-colores"></div>
                     </div>
-                    <div class="bg-neutral-950 border border-neutral-800 p-3 rounded-xl space-y-1.5 text-xs">
+                    <div class="bg-neutral-950 border border-neutral-800 p-2.5 sm:p-3 rounded-xl space-y-1.5 text-xs">
                         <div class="flex justify-between">
                             <span class="text-neutral-400">Variante:</span>
                             <span class="font-bold text-white"><span id="resumen-talla">${tallaSeleccionada}</span> / <span id="resumen-color">${colorSeleccionado}</span></span>
